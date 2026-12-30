@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f7a5a">
 <meta name="robots" content="noindex">
-<title>名片收集台 V7</title>
+<title>名片收集台 V9</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
@@ -52,6 +52,9 @@ main>*{grid-column:2}.top{grid-row:1}.work{grid-row:2}.tabs{grid-row:3}.info{gri
 .tg small{opacity:.75;margin-left:5px}
 .tg.on{background:var(--d);color:#fff;font-weight:700}
 .grp{margin-top:10px}.grp>b{display:block;font-size:13px;color:var(--mut);font-weight:400;margin-bottom:4px}.grp>div{display:flex;flex-wrap:wrap;gap:6px}
+.own{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.own .tg{display:inline-flex;align-items:stretch;padding:0;background:var(--d);color:#fff;font-weight:700;overflow:hidden}.own .tg span{padding:8px 11px}.own .tg i{font-style:normal;padding:8px 11px;background:rgba(0,0,0,.24);border-left:1px solid rgba(255,255,255,.3)}.own .tg:hover i{background:var(--red)}
+.own em{font-style:normal;font-size:14px;color:var(--mut);padding:6px 0}
+.pickT{font-size:13px;color:var(--mut);margin:9px 0 5px}.pickL{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow:auto}
 .sim{background:#fff3cd;color:#5c4100;border-radius:8px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:1.6}.sim .bs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 input.eye{background:#fff8dc;border-color:var(--y)}
 .st{border-top:1px solid var(--line);padding:12px 0 2px}.st b{display:block;margin-bottom:8px}
@@ -90,7 +93,10 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .ed{display:grid;gap:16px}
 @media(min-width:760px){.ed.pic{grid-template-columns:1fr 1fr}.ed.pic .pv{position:sticky;top:0;align-self:start}}
-.pv img{cursor:zoom-in;width:100%;max-height:60vh;object-fit:contain;background:#e5e7eb;border-radius:10px;display:block;min-height:120px}
+.pz{position:relative;overflow:hidden;border-radius:10px;background:#e5e7eb;height:min(46vh,380px);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}.pz.big{touch-action:none}.pz.drag{cursor:grabbing}
+.pz img{position:absolute;inset:0;width:100%;height:100%!important;max-height:none!important;min-height:0!important;object-fit:contain;background:none!important;border-radius:0!important;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none}
+.pzb{position:absolute;right:8px;bottom:8px;display:flex;gap:5px}.pzb button{border:0;border-radius:8px;min-width:38px;height:38px;padding:0 10px;background:rgba(15,23,42,.72);color:#fff;font-size:16px}
+.pv img{width:100%;max-height:60vh;object-fit:contain;background:#e5e7eb;border-radius:10px;display:block;min-height:120px}
 .pv details{font-size:13px;color:var(--mut);margin-top:8px}.pv pre{white-space:pre-wrap;font:inherit;user-select:text;background:#f8fafc;padding:8px;border-radius:8px;margin:6px 0 0}
 .chk{display:flex;align-items:center;gap:8px;font-size:15px;margin:6px 0 12px}
 .end{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
@@ -125,7 +131,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 </style>
 </head>
 <body>
-<header><h1>名片收集台</h1><span class="ver">V7</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
+<header><h1>名片收集台</h1><span class="ver">V9</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
 <div class="cap" id="cap"><div class="r"><span id="capA">總容量：讀取中…</span><span id="capB"></span></div><div class="cbar"><i id="capI"></i></div></div>
 
 <main>
@@ -165,7 +171,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 <!-- 編輯／核對 -->
 <div class="modal" id="mEd"><div class="box wide"><h3><span id="edT">名片</span><button class="x" data-close aria-label="關閉">✕</button></h3>
   <div class="ed" id="ed">
-    <div class="pv" id="pv"><img id="pvImg" alt="名片照片"><div style="font-size:13px;color:var(--mut);margin-top:6px" id="pvSrc"></div>
+    <div class="pv" id="pv"><div class="pz" id="pz"><img id="pvImg" alt="名片照片" draggable="false"><div class="pzb"><button type="button" id="pzO" aria-label="縮小">－</button><button type="button" id="pzI" aria-label="放大">＋</button><button type="button" id="pzR" style="font-size:14px">還原</button></div></div><div style="font-size:13px;color:var(--mut);margin-top:6px"><span id="pvSrc"></span></div>
       <div class="end"><button class="btn sm" id="pvOrg">🔍 看原本那一頁</button><button class="btn ghost sm" id="pvRot">↻ 轉 90°</button><button class="btn ghost sm" id="pvNew">換一張照片</button><button class="btn ghost sm" id="pvOcr">重新辨識</button></div>
       <details id="pvRawW"><summary>看辨識出來的全部文字（可複製）</summary><pre id="pvRaw"></pre></details></div>
     <form id="fm" autocomplete="off">
@@ -177,8 +183,9 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
       <label class="f">職稱（中文）<input name="tz"></label><label class="f">職稱（英文）<input name="te"></label></div>
       <label class="f">信箱<input name="email" inputmode="email" autocapitalize="off"></label>
       <div class="two"><label class="f">手機<input name="mobile" inputmode="tel"></label><label class="f">電話<input name="phone" inputmode="tel"></label></div>
-      <label class="f">備註<input name="note"></label>
-      <label class="f" style="margin-bottom:0">標籤（點方塊；沒有的就打字按 Enter）<input id="tgIn" autocomplete="off"></label>
+      <label class="f">備註（自己打）<input name="note"></label>
+      <div style="font-size:13px;color:var(--mut)">這張的標籤</div><div class="own" id="tgOwn"></div>
+      <input id="tgIn" autocomplete="off" aria-label="加標籤" placeholder="＋ 加標籤：點這裡挑，或直接打字">
       <div id="tgBox"></div>
       <details id="more"><summary style="color:var(--mut);font-size:14px;margin:8px 0">網站、地址</summary>
         <label class="f">網站<input name="web" autocapitalize="off"></label><label class="f">地址<input name="addr"></label></details>
@@ -189,7 +196,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 
 <!-- 批次加標籤 -->
 <div class="modal" id="mTag"><div class="box"><h3><span id="mtT"></span><button class="x" data-close aria-label="關閉">✕</button></h3>
-  <label class="f">點方塊選標籤；沒有的就打字按 Enter<input id="mtIn" autocomplete="off"></label><div id="mtBox"></div>
+  <div style="font-size:13px;color:var(--mut)">選好的標籤</div><div class="own" id="mtOwn"></div><input id="mtIn" autocomplete="off" aria-label="加標籤" placeholder="打字找，或新增"><div id="mtBox"></div>
   <div class="end" style="margin-top:14px"><button class="btn" id="mtAdd">貼上去</button><button class="btn del" id="mtRm">從這些名片拿掉</button></div></div></div>
 
 <!-- 整理標籤 -->
@@ -219,7 +226,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 
 <script>
 /* ===================== 設定 ===================== */
-const VERSION='V7';
+const VERSION='V9';
 document.title='名片收集台 '+VERSION; document.querySelector('.ver').textContent=VERSION;
 const FIREBASE_CONFIG={databaseURL:"https://taitradate-default-rtdb.asia-southeast1.firebasedatabase.app"};
 const PW_BOX='jY+5e82dvfASikkb9pFGVLyjQRkrVso5MoCpFELFiHMziKGFvklflaqqY2/IPwrB49asAOzuDmz7BhFR6AUGbfAEZ84ooMup';   // 名片的鑰匙，用進門密碼鎖起來；要換密碼請找 Claude 重新產生這一串
@@ -360,7 +367,7 @@ const G0=[['g_bike','車種',150],['g_part','零件用品',208],['g_show','展�
 const HUES=[95,185,310,50,235,10,125,290];
 function groups(){const a=G0.map(([id,name,hue])=>({id,name,hue,...(B.get(id)||{})}));[...B].filter(([id])=>id.startsWith('g_')&&!G0.some(g=>g[0]===id)).sort((x,y)=>x[1].at-y[1].at).forEach(([id,o])=>a.splice(a.length-1,0,{id,...o}));return a}
 function guess(t){const n=norm(t);
-  if(/展|show|expo|fair|computex|timtos|ampa|cycle|20\d\d/.test(n))return'g_show';
+  if(/展$|展覽|展會|展示|展\d|show|expo|fair|computex|timtos|ampa|cycle|20\d\d/.test(n))return'g_show';
   if(/零件|配件|輪|胎|煞車|變速|座墊|車架|車燈|安全帽|車衣|鏈|踏板|part|frame|wheel|tire|tyre|helmet|saddle|brake/.test(n))return'g_part';
   if(/車|road|mtb|bike|gravel|登山|越野|公路|電輔/.test(n))return'g_bike';
   if(/買主|經銷|代理|媒體|記者|廠商|貴賓|vip|製造|進口|公會|協會|政府|buyer|dealer|press|media|importer/.test(n))return'g_role';
@@ -434,7 +441,7 @@ function render(){
   $('#bar').classList.toggle('shut',!S.open);
   $('#barMore').hidden=!S.open&&$('#bar').scrollHeight<=86;$('#barMore').textContent=S.open?'收起標籤':'看全部標籤';$('#barMgr').hidden=!tc.length;
   const f=found(),a=main_(f),all=a.length&&a.every(c=>S.sel.has(c.id));
-  $('#info').innerHTML=C.size?`<span>${S.view==='front'&&!any?`<b>${a.length}</b> 張還沒貼標籤`:`找到 <b>${f.a.length}</b> 張${S.tags.size>1?'（有其中一個標籤就算）':''}`}</span>${a.length?`<button class="lnk" id="selAll">${all?'全部不選':`全選這 ${a.length} 張`}</button>${S.view!=='trash'?`<button class="btn ghost sm" id="dlAll">⬇ 下載這 ${a.length} 張</button>`:''}`:''}${todo&&S.view!=='trash'?`<button class="btn sm" id="goTodo">開始核對 ${todo} 張</button>`:''}${any?'<button class="lnk" id="clr">清除搜尋</button>':''}`:'';
+  $('#info').innerHTML=C.size?`<span>${S.view==='front'&&!any?`<b>${a.length}</b> 張還沒貼標籤`:`找到 <b>${f.a.length}</b> 張${S.tags.size>1?'（有其中一個標籤就算）':''}`}</span>${a.length?`<button class="lnk" id="selAll">${all?'全部不選':`全選這 ${a.length} 張`}</button>${S.view!=='trash'?(S.sel.size?'':`<button class="btn ghost sm" id="dlAll">⬇ 匯出 Excel（${a.length} 張）</button>`):''}`:''}${todo&&S.view!=='trash'?`<button class="btn sm" id="goTodo">開始核對 ${todo} 張</button>`:''}${any?'<button class="lnk" id="clr">清除搜尋</button>':''}`:'';
   const both=[...f.a,...f.b],cut=both.slice(0,S.max);let h='';
   cut.forEach((c,i)=>{if(i===f.a.length)h+=`<div class="like">${f.a.length?'這些很像，也看一下：':'沒有完全一樣的，這些很像：'}</div>`;h+=rowH(c)});
   if(both.length>S.max)h+=`<div style="text-align:center"><button class="btn ghost" id="moreRow">再顯示 ${Math.min(PAGE,both.length-S.max)} 張（還有 ${both.length-S.max}）</button></div>`;
@@ -478,24 +485,28 @@ function alike(a,b){a=tk(a);b=tk(b);if(!a||!b||a===b)return a===b&&!!a;
   if(s.length>=(z?2:4)&&l.includes(s))return true;
   if(!z)return s.length>=4&&near1(a,b);
   const sb=new Set(b),same=[...new Set(a)].filter(c=>sb.has(c)).length;return s.length>=2&&same>=2&&same/Math.max(new Set(a).size,sb.size)>=.6}
-function picker(box,inp,get,set){
+function picker(own,box,inp,get,set,always){
+  let open=!!always;
   let ok='';   // 已經說「還是要新增」的字
   const cnt=()=>new Map(tagCount(live())),fresh=()=>splitTags($(inp).value).filter(x=>!allTags().some(t=>tk(t)===tk(x)));
   const sims=x=>{const n=cnt();return[...new Set([...get(),...allTags()])].filter(t=>alike(t,x)).sort((a,b)=>(n.get(b)||0)-(n.get(a)||0)).slice(0,6)};
-  const draw=()=>{const w=norm($(inp).value).trim(),on=get(),n=cnt(),a=[...new Set([...on,...allTags()])].filter(t=>!w||on.includes(t)||like(w,norm(t),[norm(t),...norm(t).split(/\s+/)])),f=fresh(),x=f[0],S=x&&x!==ok?sims(x):[];
-    $(box).innerHTML=(S.length?`<div class="sim">有人用過類似的標籤，要用一樣的嗎？<div class="bs">${S.map(t=>block(t,on.includes(t),n.get(t)||0)).join('')}</div><div class="bs"><button type="button" class="btn ghost sm" data-new>都不是，新增「${esc(x)}」</button></div></div>`
-        :x?`<div class="end" style="margin-top:10px"><button type="button" class="btn sm ghost" data-new>＋ 新標籤「${esc(x)}」</button></div>`:'')
-      +byGroup(a.filter(t=>!S.includes(t))).map(g=>`<div class="grp"><b>${esc(g.g.name)}</b><div>${g.l.map(t=>block(t,on.includes(t))).join('')}</div></div>`).join('')};
+  const plus=(t,n)=>`<button type="button" class="tg" style="${tint(t)}" data-t="${esc(t)}">＋ ${esc(t)}${n?`<small>${n}</small>`:''}</button>`;
+  const draw=()=>{const w=norm($(inp).value).trim(),on=get(),n=cnt(),f=fresh(),x=f[0],S=x&&x!==ok?sims(x):[],rest=open||w?allTags().filter(t=>!on.includes(t)&&!S.includes(t)&&(!w||like(w,norm(t),[norm(t),...norm(t).split(/\s+/)]))):[];
+    $(own).innerHTML=on.length?on.map(t=>`<button type="button" class="tg" style="${tint(t)}" data-x="${esc(t)}" title="點一下拿掉"><span>${esc(t)}</span><i>✕</i></button>`).join(''):`<em>${always?'還沒選':'還沒有標籤'}</em>`;
+    $(box).innerHTML=(S.length?`<div class="sim">有人用過類似的標籤，要用一樣的嗎？<div class="bs">${S.map(t=>on.includes(t)?`<span class="tg on" style="${tint(t)}">✓ ${esc(t)} 已貼</span>`:plus(t,n.get(t))).join('')}</div><div class="bs"><button type="button" class="btn ghost sm" data-new>都不是，新增「${esc(x)}」</button></div></div>`
+        :x?`<div class="end" style="margin-top:8px"><button type="button" class="btn sm ghost" data-new>新增標籤「${esc(x)}」</button></div>`:'')
+      +(rest.length?`<div class="pickT">${w?'找到的標籤':'用過的標籤'}，點一下貼上</div><div class="pickL">${rest.map(t=>plus(t,n.get(t))).join('')}</div>`:'')};
   // 回傳 false＝有類似的，先讓人選
   const add=force=>{const v=splitTags($(inp).value);if(!v.length)return true;const q=fresh().find(x=>x!==ok&&sims(x).length);
     if(q&&!force){draw();toast('有人用過類似的，先選要不要用一樣的');return false}
     if(q&&force&&v.length>1){ok=q;set([...new Set([...get(),q])]);$(inp).value=v.filter(x=>x!==q).join(', ');draw();return true}
     set([...new Set([...get(),...v.map(x=>allTags().find(t=>tk(t)===tk(x))||x)])]);$(inp).value='';ok='';draw();return true};
-  $(inp).oninput=draw;$(inp).onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();add()}};
-  $(box).onclick=e=>{if(e.target.closest('[data-new]'))return add(true);const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,g=get(),sim=b.closest('.sim');set(g.includes(t)?(sim?g:g.filter(x=>x!==t)):[...g,t]);
+  $(own).onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;set(get().filter(t=>t!==b.dataset.x));draw()};
+  $(inp).onfocus=()=>{if(!open){open=true;draw()}};$(inp).oninput=draw;$(inp).onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();add()}};
+  $(box).onclick=e=>{if(e.target.closest('[data-new]'))return add(true);const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,g=get();if(!g.includes(t))set([...g,t]);
     const v=splitTags($(inp).value);$(inp).value=v.length>1?v.filter(x=>x!==fresh()[0]).join(', '):'';draw()};
-  return{draw,add}}
-let MT=[];const mtP=picker('#mtBox','#mtIn',()=>MT,v=>MT=v);
+  return{draw,add,shut(){open=!!always}}}
+let MT=[];const mtP=picker('#mtOwn','#mtBox','#mtIn',()=>MT,v=>MT=v,true);
 $('#aTag').onclick=()=>{$('#mtT').textContent=`幫 ${S.sel.size} 張名片貼標籤`;$('#mtIn').value='';MT=[];mtP.draw();open_('#mTag')};
 const batchTag=add=>guard(async()=>{if(add&&!mtP.add())return;const t=MT;if(!t.length)return toast('先選一個標籤');const a=picked();
   await putMany(a.map(c=>({...c,tags:add?[...new Set([...(c.tags||[]),...t])]:(c.tags||[]).filter(x=>!t.includes(x))})));close_('#mTag');S.sel.clear();changed();toast(`${a.length} 張已${add?'貼上':'拿掉'}：${t.join('、')}`)});
@@ -528,20 +539,20 @@ async function edit(id){
   const left=live().filter(x=>x.todo).length;
   $('#edT').textContent=c.todo?`核對名片（還有 ${left} 張）`:id?'名片':'自己打一張';
   $('#edSave').textContent=c.todo&&left>1?'正確，下一張':'存檔';$('#edSkip').hidden=!(c.todo&&left>1);$('#edDel').hidden=!id;
-  $('#pv').hidden=!id;$('#ed').classList.toggle('pic',!!c.img);$('#pvImg').hidden=$('#pvOrg').hidden=$('#pvRot').hidden=$('#pvOcr').hidden=!c.img;$('#pvNew').textContent=c.img?'換一張照片':'📷 加照片';
+  $('#pv').hidden=!id;$('#ed').classList.toggle('pic',!!c.img);$('#pz').hidden=$('#pvOrg').hidden=$('#pvRot').hidden=$('#pvOcr').hidden=!c.img;$('#pvNew').textContent=c.img?'換一張照片':'📷 加照片';
   $('#pvSrc').textContent=id?`${{scan:'掃描檔',cam:'拍照',hand:'自己打的',xls:'Excel 匯入'}[c.src]||''}${c.fn?'：'+c.fn:''}　${md(c.at)} 上傳`:'';$('#pvImg').removeAttribute('src');E.page=null;
   $('#pvRaw').textContent=c.raw||'';$('#pvRawW').hidden=!c.raw;
   ['cz','nz'].forEach(k=>inp(k).classList.toggle('eye',!!(c.todo&&c.img&&c.low)));$('#eyeN').hidden=!(c.todo&&c.img&&c.low);$('#two').hidden=!c.two;
-  edP.draw();dupCheck();open_('#mEd');$('#mEd').scrollTop=0;
-  if(c.img){try{const b=await pageBlob(pgOf(c));if(E.id!==id)return;E.page=b;await showPic(c);
+  edP.shut();edP.draw();dupCheck();open_('#mEd');$('#mEd').scrollTop=0;
+  if(c.img){try{const b=await pageBlob(pgOf(c));if(E.id!==id)return;E.page=b;Z.reset();await showPic(c);
     if(c.todo&&!c.ocr&&ocrId!==id&&!OQ.some(x=>x.id===id))reOcr()}catch(e){console.error(e);toast('照片讀不到')}}
   else if(!id)inp('cz').focus();
 }
 const PB=new Map();   // 最近看過的原始頁，同一頁的名片不用重複下載
 async function pageBlob(p){if(PB.has(p))return PB.get(p);const s=(await ref('img/'+p).once('value')).val();if(!s)throw new Error('沒有照片');const u=await dec(s);return keepPage(p,u)}
 function keepPage(p,u){const b=new Blob([u],{type:u[0]===0x52?'image/webp':'image/jpeg'});PB.set(p,b);if(PB.size>8)PB.delete(PB.keys().next().value);return b}
-async function showPic(c){const cv=await cutOut(E.page,c.fr,c.rt,1400);if(E.id!==c.id)return;$('#pvImg').src=cv.toDataURL('image/jpeg',.85)}
-const edP=picker('#tgBox','#tgIn',()=>E.tags,v=>E.tags=v);
+async function showPic(c){const cv=await cutOut(E.page,c.fr,c.rt,2200);if(E.id!==c.id)return;$('#pvImg').src=cv.toDataURL('image/jpeg',.85)}
+const edP=picker('#tgOwn','#tgBox','#tgIn',()=>E.tags,v=>E.tags=v);
 let dupC=null;
 function dupCheck(){const o=C.get(E.id)||{},v={id:o.id,at:o.at,nd:o.nd};FIELDS.forEach(k=>v[k]=inp(k).value);
   let d=null;if(o.id)d=oldOf(v);else for(const k of keysOf(v))for(const x of DI.get(k)||[])if(!d&&why(v,x))d=x;
@@ -572,16 +583,29 @@ $('#edDel').onclick=guard(async()=>{const c=C.get(E.id);if(!c||!confirm(`刪除�
 const reOcr=guard(async()=>{const c=C.get(E.id);if(!c||!E.page)return toast('照片還沒載入');
   toast('重新辨識中…');OQ=OQ.filter(x=>x.id!==c.id);OQ.unshift({id:c.id,src:E.page,fr:c.fr,rt:c.rt||0,force:true});runOcr()});
 $('#pvOcr').onclick=()=>reOcr();
-$('#pvRot').onclick=guard(async()=>{const c={...C.get(E.id)};if(!E.page)return;c.rt=((c.rt||0)+90)%360;await putMany([c]);C.set(c.id,c);await showPic(c);reOcr()});
+$('#pvRot').onclick=guard(async()=>{const c={...C.get(E.id)};if(!E.page)return;c.rt=((c.rt||0)+90)%360;await putMany([c]);C.set(c.id,c);Z.reset();await showPic(c);reOcr()});
 /* 看原本那一頁：這張是黃框，同一頁其他名片是藍框，點了就跳過去 */
 function origin(){const c=C.get(E.id);if(!E.page)return toast('照片還沒載入');const all=live().filter(x=>pgOf(x)===pgOf(c)).sort((a,b)=>a.at-b.at);
   $('#zT').textContent=`${c.fn||({scan:'掃描檔',cam:'拍照'}[c.src]||'照片')}　${md(c.at)} 上傳${all.length>1?`　這一頁有 ${all.length} 張，點框可以換看別張`:''}`;
   const i=new Image();if(E.zu)URL.revokeObjectURL(E.zu);i.src=E.zu=URL.createObjectURL(E.page);i.alt='原始掃描或照片';
   $('#zW').replaceChildren(i,...all.map((x,k)=>{const f=x.fr||FULL,b=document.createElement('button');b.className='zf'+(x.id===c.id?' me':'');b.style.cssText=`left:${f.l*100}%;top:${f.t*100}%;width:${(f.r-f.l)*100}%;height:${(f.b-f.t)*100}%`;b.innerHTML=`<b>${k+1} ${esc(nm(x)||co(x))}</b>`;b.onclick=()=>{close_('#zoom');if(x.id!==c.id)edit(x.id)};return b}));
   open_('#zoom')}
-$('#pvOrg').onclick=$('#pvImg').onclick=origin;$('#zX').onclick=()=>close_('#zoom');
+$('#pvOrg').onclick=origin;
+/* 照片：滾輪（或兩指）放大縮小，按住拖曳，點兩下還原；不用另外開視窗 */
+const Z=(()=>{const b=$('#pz'),im=$('#pvImg');let k=1,x=0,y=0;const pt=new Map();let g=null;
+  const put=()=>{const w=b.clientWidth,h=b.clientHeight;x=Math.min(0,Math.max(w-w*k,x));y=Math.min(0,Math.max(h-h*k,y));im.style.transform=`translate(${x}px,${y}px) scale(${k})`;b.classList.toggle('big',k>1.01)};
+  const zoom=(n,cx,cy)=>{n=Math.max(1,Math.min(8,n));x=cx-(cx-x)*n/k;y=cy-(cy-y)*n/k;k=n;put()},mid=()=>[b.clientWidth/2,b.clientHeight/2],reset=()=>{k=1;x=y=0;put()};
+  b.addEventListener('wheel',e=>{e.preventDefault();const q=b.getBoundingClientRect();zoom(k*Math.exp(-Math.max(-120,Math.min(120,e.deltaMode?e.deltaY*33:e.deltaY))*(e.ctrlKey?.01:.0022)),e.clientX-q.left,e.clientY-q.top)},{passive:false});
+  const start=()=>{const p=[...pt.values()];g=p.length>1?{d:Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),k}:p.length?{px:p[0][0],py:p[0][1],x,y}:null};
+  b.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;pt.set(e.pointerId,[e.clientX,e.clientY]);if(k>1.01||pt.size>1)try{b.setPointerCapture(e.pointerId)}catch(q){}b.classList.add('drag');start()});
+  b.addEventListener('pointermove',e=>{if(!pt.has(e.pointerId))return;pt.set(e.pointerId,[e.clientX,e.clientY]);const p=[...pt.values()];if(!g)return;
+    if(p.length>1&&g.d){const q=b.getBoundingClientRect();zoom(g.k*Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])/g.d,(p[0][0]+p[1][0])/2-q.left,(p[0][1]+p[1][1])/2-q.top)}else if(p.length===1&&k>1.01&&g.px!==undefined){x=g.x+p[0][0]-g.px;y=g.y+p[0][1]-g.py;put()}});
+  const up=e=>{pt.delete(e.pointerId);b.classList.toggle('drag',pt.size>0);start()};['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,up));
+  b.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});b.addEventListener('touchmove',e=>{if(e.touches.length>1||k>1.01)e.preventDefault()},{passive:false});
+  b.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;const q=b.getBoundingClientRect();k>1.01?reset():zoom(3,e.clientX-q.left,e.clientY-q.top)});
+  $('#pzI').onclick=()=>zoom(k*1.5,...mid());$('#pzO').onclick=()=>zoom(k/1.5,...mid());$('#pzR').onclick=reset;return{reset,get k(){return k}}})();$('#zX').onclick=()=>close_('#zoom');
 $('#zRe').onclick=guard(async()=>{close_('#zoom');const id=E.id,o=C.get(id),r=await crop([{src:E.page,name:'',fs:[{...(o.fr||FULL)}]}],{one:true});if(!r||E.id!==id)return;
-  const c={...o,fr:r[0].fs[0]};await putMany([c]);C.set(id,c);if(E.id!==id)return;await showPic(c);reOcr()});
+  const c={...o,fr:r[0].fs[0]};await putMany([c]);C.set(id,c);if(E.id!==id)return;Z.reset();await showPic(c);reOcr()});
 $('#pvNew').onclick=()=>pick('image/*,application/pdf,.pdf',false,guard(async f=>{const id=E.id,p=await pages(f);if(!p.length)return toast('檔案讀不到');const r=await crop(p.slice(0,1),{one:true});if(!r||E.id!==id)return;
   const o=C.get(id);if(o.img&&!confirm('換掉照片，文字也會照新照片重新辨識，原本的公司、姓名、信箱等會清掉。確定？'))return;
   const pg=newId(),j=await jpg(await toImg(r[0].src),IMG_ONE),c={...o,img:1,pg,fr:r[0].fs[0],rt:0,fn:r[0].name,src:o.img?o.src:'scan'};if(o.img){FIELDS.forEach(k=>{if(k!=='note')c[k]=''});c.todo=1;c.ocr=0;c.raw=''}
@@ -723,7 +747,7 @@ async function ppRead(im){await ppInit();
   L.sort((p,q)=>p.y-q.y||p.x-q.x);const rows=[];for(const l of L){const g=rows.find(g=>Math.abs(g[0].y-l.y)<Math.min(g[0].h,l.h)*.4);g?g.push(l):rows.push([l])}rows.forEach(g=>g.sort((p,q)=>p.x-q.x));rows.forEach(g=>{for(let i=0;i+1<g.length;)if(/^[\u3400-\u9fff]{1,2}$/.test(g[i+1].s)&&/^[\u3400-\u9fff]{1,3}$/.test(g[i].s)&&(g[i].s+g[i+1].s).length<5&&(g[i].s.length===1||g[i+1].s.length===1)&&Math.abs(g[i].h-g[i+1].h)<g[i].h*.45){g[i].s+=g[i+1].s;g[i].c=Math.min(g[i].c,g[i+1].c);g.splice(i+1,1)}else i++});   // 「洪　惠　芬」這種拉開的名字接回來
   const F=rows.flat(),len=F.reduce((v,l)=>v+l.s.length,0);
   // 臺灣名片：少數字會被認成簡體或形近字，換回來
-  const fix=t=>/[\u4e00-\u9fff]/.test(t)?t.replace(/内/g,'內').replace(/傅真/g,'傳真').replace(/台湾/g,'台灣').replace(/电/g,'電').replace(/话/g,'話'):t;
+  const fix=t=>/[\u4e00-\u9fff]/.test(t)?t.replace(/内/g,'內').replace(/傅真/g,'傳真').replace(/台湾/g,'台灣').replace(/电/g,'電').replace(/话/g,'話').replace(/楼/g,'樓').replace(/号/g,'號'):t;
   F.forEach(l=>l.s=fix(l.s));return{L:F,text:F.map(l=>l.s).join('\n'),conf:len?F.reduce((v,l)=>v+l.c*l.s.length,0)/len:0,len,tall:F.filter(l=>l.tall).length>F.length/2}}
 async function ppCard(it){let rt=it.rt||0,im=await cutOut(it.src,it.fr,rt),d=await ppRead(im),turn=0;const val=q=>(q.tall?.3:1)*q.conf*Math.sqrt(q.len);
   if(!it.force&&d.len&&(d.tall||d.conf<.8))for(const a of[90,270,180]){const e=await ppRead(await cutOut(it.src,it.fr,a));if(val(e)>val(d)*1.05){d=e;turn=a}if(d.conf>.93&&!d.tall)break}
@@ -768,7 +792,7 @@ function parseCard(t,hs){
   let raw=String(t||'').normalize('NFKC').replace(/([\u4e00-\u9fff])[ \t]+(?=[\u4e00-\u9fff])/g,'$1').replace(/[ \t]+/g,' ');
   let L=raw.split('\n').map(s=>s.replace(/^[^\w\u00c0-\u024f\u4e00-\u9fff+(]+/,'').trim()).filter(s=>s.length>1);raw=L.join('\n');
   const notes=[];   // 統編先抽出來；信箱、網址跟電話同一行時拆成兩行
-  L=L.flatMap(s=>{s=s.replace(/[“”"|]+/g,' ').replace(/(?:統一編號|統\s*編|Tax\s*ID|VAT(?:\s*No)?)\s*[.:：]?\s*(\d{8,11})/ig,(_,n)=>{notes.push('統編 '+n);return' '}).trim();
+  L=L.flatMap(s=>{s=s.replace(/[“”"|]+/g,' ').replace(/(\d)\s*(?=(?:e-?mail|mail|web|mobile|cell|gsm|fax|tel|手機|行動|傳真|電話|信箱)\s*[.:：]?)/gi,'$1 ').replace(/(^|\s)(?:e-?mail|mail|信箱)\s*[.:：]\s*(?=[\w.+-]+\s*@)/gi,'$1').replace(/(?:統一編號|統\s*編|Tax\s*ID|VAT(?:\s*No)?)\s*[.:：]?\s*(\d{8,11})/ig,(_,n)=>{notes.push('統編 '+n);return' '}).trim();
     const m=s.match(/(?:e-?mail|mail|web|網址|信箱)?\s*[.:：]?\s*([\w.+-]+\s?@\s?[\w-]+(\.[\w-]+)+|www\.[\w-]+(\.[\w-]+)+)/i);if(m){const x=(s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)).trim();if((x.match(/\d/g)||[]).length>=8)return[m[1],x]}return[s]}).filter(s=>s.length>1);
   const o={raw},used=new Set(),use=(k,i,v)=>{v=(v||'').trim();if(!v)return;if(!o[k])o[k]=v;if(i>=0)used.add(i)},each=f=>L.forEach((s,i)=>{if(!used.has(i))f(s,i)});
   const isTit=s=>TIT.test(s)||TITE.test(s)||/\b(dept|department|division|vice|senior|chief|officer|leader|export|marketing|purchasing)\b/i.test(s);
@@ -801,14 +825,13 @@ function parseCard(t,hs){
   each((s,i)=>{if(!hasZh(s)&&s.length<60&&!o.te&&TITE.test(s))use('te',i,s)});
   o.two=new Set((raw.replace(/\s*@\s*/g,'@').match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[]).map(x=>x.toLowerCase().split('@')[1])).size>1?1:0;
   const mail=(o.email||'').split('@')[0].replace(/[^a-z]/g,''),dom=((o.email||'').split('@')[1]||'').split('.')[0],cand=[];
-  each((s,i)=>{if(o.ne||hasZh(s)||!NM.test(s)||COME.test(s)||isTit(s)||/\b(from|to|the|and|of|for|with|your|our|we|vision|future|better|innovation|quality|solution|technology)\b/i.test(s))return;const ws=norm(s).split(/[^a-z\u00c0-\u024f]+/).filter(x=>x.length>1).map(x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i'));cand.push({s,i,q:ws.filter(x=>mail.includes(x)).length*2-(dom.length>3&&ws.some(x=>dom.includes(x)&&x.length>3)?1:0)})});
+  each((s,i)=>{if(o.ne||hasZh(s)||!NM.test(s)||COME.test(s)||isTit(s)||(dom.length>3&&[dom].some(d=>{const j=norm(s).replace(/[^a-z]/g,'');return j===d||near1(j,d)||j.includes(d)}))||/\b(from|to|the|and|of|for|with|your|our|we|vision|future|better|innovation|quality|solution|technology)\b/i.test(s))return;const ws=norm(s).split(/[^a-z\u00c0-\u024f]+/).filter(x=>x.length>1).map(x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i'));cand.push({s,i,q:ws.filter(x=>mail.includes(x)).length*2-(dom.length>3&&ws.some(x=>dom.includes(x)&&x.length>3)?1:0)})});
   cand.sort((a,b)=>b.q-a.q||a.i-b.i);if(cand[0])use('ne',cand[0].i,cand[0].s);
   // 名片上找不到英文名，但信箱像 hank_liu@ 這樣，就先照信箱填
   if(!o.ne){const m=(o.email||'').match(/^([a-z]{2,})[._]([a-z]{2,})@/);if(m)o.ne=[m[1],m[2]].map(x=>x[0].toUpperCase()+x.slice(1)).join(' ')}
   // 還沒用到、看起來是真的字的，放備註（部門、品牌、標語…）
   each(s=>{const z=(s.match(/[\u4e00-\u9fff]/g)||[]).length,w=(s.match(/[A-Za-z\u00c0-\u024f]{4,}/g)||[]).join('').length;if((z>=3&&z>=s.replace(/\s/g,'').length*.6)||w>=s.replace(/\s/g,'').length*.75&&(w>=8||/[A-Za-z]{3,} +[A-Za-z]{3,}/.test(s)))notes.push(s)});
   if(o.tz)o.tz=o.tz.replace(/^[^\u4e00-\u9fff]+/,'');
-  if(notes.length)o.note=[...new Set(notes)].join('；').slice(0,250);
   return o}
 
 /* ===================== 新增入口 ===================== */
@@ -846,21 +869,19 @@ const toURL=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.res
 let baking=false;
 $('#btnBak').onclick=guard(async()=>{if(!KEY||baking)return;const a=live().sort((x,y)=>pgOf(x)<pgOf(y)?-1:pgOf(x)>pgOf(y)?1:x.at-y.at);if(!a.length)return toast('還沒有名片');
   baking=true;$('#btnBak').disabled=true;try{
-    const now=new Date(),rec=[],pg=[],bad=new Set();let last='',n=0;
-    for(const c of a){work(`備份中 ${++n}/${a.length}…（先別關網頁）`);const o={id:c.id,createdAt:Math.floor(c.at)};for(const k in BK)o[k]=c[BK[k]]||'';
-      Object.assign(o,{tags:c.tags||[],noSend:!!c.noSend,lastSentAt:c.sent||null,checked:!c.todo,source:c.src||'',fileName:c.fn||'',photo:''});const p=pgOf(c);
-      if(p&&!bad.has(p))try{const b=await pageBlob(p);if(p!==last){pg.push(new Blob([(pg.length?',':'')+JSON.stringify(p)+':'+JSON.stringify(await toURL(b))]));last=p}
-        o.photo=(await cutOut(b,c.fr,c.rt,1000)).toDataURL('image/jpeg',.75);o.page=p;o.frame=c.fr||FULL;o.rotate=c.rt||0}catch(e){console.error(e);bad.add(p)}
+    const now=new Date(),rec=[];
+    for(const c of a){const o={id:c.id,createdAt:Math.floor(c.at)};for(const k in BK)o[k]=c[BK[k]]||'';
+      Object.assign(o,{tags:c.tags||[],noSend:!!c.noSend,lastSentAt:c.sent||null,checked:!c.todo,source:c.src||'',fileName:c.fn||'',});
       rec.push(new Blob([(rec.length?',\n':'')+JSON.stringify(o)]))}
     const tg=[...B].map(([id,o])=>id.startsWith('t_')?{tag:o.t,group:o.g}:{id,...o});
-    const out=new Blob([`{"exportedAt":${JSON.stringify(now.toISOString())},"source":"名片收集台","count":${a.length},"tagBook":${JSON.stringify(tg)},"records":[\n`,...rec,'\n],"pages":{',...pg,'}}'],{type:'application/json'});
+    const out=new Blob([`{"exportedAt":${JSON.stringify(now.toISOString())},"source":"名片收集台","count":${a.length},"tagBook":${JSON.stringify(tg)},"records":[\n`,...rec,'\n]}'],{type:'application/json'});
     const l=document.createElement('a');l.href=URL.createObjectURL(out);l.download=`名片備份${p2(now.getMonth()+1)}${p2(now.getDate())}_${p2(now.getHours())}${p2(now.getMinutes())}_共${a.length}筆.json`;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000);
-    toast(bad.size?`已下載 ${a.length} 筆，但有 ${bad.size} 張照片讀不到`:`已下載 ${a.length} 筆，連照片`);
+    toast(`已備份 ${a.length} 筆文字和標籤（不含照片）`);
   }finally{baking=false;$('#btnBak').disabled=false;work()}});
 async function restore(f){let d;try{d=JSON.parse(await f.text())}catch(e){return toast('這個備份檔打不開')}
   if(d.source!=='名片收集台'||!Array.isArray(d.records))return toast('這不是名片收集台的備份檔');
   const a=d.records.filter(x=>x.id&&!C.has(x.id)&&!/[.#$/\[\]]/.test(x.id));if(!a.length)return toast('備份裡的名片都已經在雲端了');
-  if(!confirm(`要還原 ${a.length} 張？（已經在雲端的 ${d.records.length-a.length} 張會跳過，不會蓋掉）`))return;
+  if(!confirm(`要還原 ${a.length} 張？${d.pages?'':'備份裡沒有照片，只會有文字和標籤。'}（已經在雲端的 ${d.records.length-a.length} 張會跳過，不會蓋掉）`))return;
   const by=new Map();a.forEach(x=>{const p=x.page&&d.pages&&d.pages[x.page]?x.page:'';if(!by.has(p))by.set(p,[]);by.get(p).push(x)});let n=0;
   try{for(const[p,l]of by){work(`還原中 ${n}/${a.length}…（先別關網頁）`);const cs=l.map(x=>{const c={id:x.id,at:x.createdAt||Date.now(),tags:x.tags||[],noSend:!!x.noSend,sent:x.lastSentAt||0,todo:x.checked===false?1:0,ocr:1,src:x.source,fn:x.fileName};for(const k in BK)c[BK[k]]=x[k]||'';if(p)Object.assign(c,{img:1,pg:p,fr:x.frame,rt:x.rotate||0});return c});
       const have=p&&[...C.values()].find(c=>pgOf(c)===p);if(have)cs.forEach(c=>c.ps=have.ps);
