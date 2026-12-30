@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f7a5a">
 <meta name="robots" content="noindex">
-<title>名片收集台 V10</title>
+<title>名片收集台 V11</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
@@ -131,7 +131,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 </style>
 </head>
 <body>
-<header><h1>名片收集台</h1><span class="ver">V10</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="wXls" title="Excel、CSV 或備份檔">⬆ 匯入</button><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
+<header><h1>名片收集台</h1><span class="ver">V11</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="wXls" title="Excel、CSV 或備份檔">⬆ 匯入</button><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
 <div class="cap" id="cap"><div class="r"><span id="capA">總容量：讀取中…</span><span id="capB"></span></div><div class="cbar"><i id="capI"></i></div></div>
 
 <main>
@@ -214,7 +214,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 
 <script>
 /* ===================== 設定 ===================== */
-const VERSION='V10';
+const VERSION='V11';
 document.title='名片收集台 '+VERSION; document.querySelector('.ver').textContent=VERSION;
 const FIREBASE_CONFIG={databaseURL:"https://taitradate-default-rtdb.asia-southeast1.firebasedatabase.app"};
 const PW_BOX='jY+5e82dvfASikkb9pFGVLyjQRkrVso5MoCpFELFiHMziKGFvklflaqqY2/IPwrB49asAOzuDmz7BhFR6AUGbfAEZ84ooMup';   // 名片的鑰匙，用進門密碼鎖起來；要換密碼請找 Claude 重新產生這一串
@@ -305,7 +305,7 @@ function start(){
   const denied=e=>{console.error(e);setConn('bad','無讀取權限');toast('資料庫不給讀，請檢查 Firebase 規則')};
   ref('info').on('child_added',got,denied);ref('info').on('child_changed',got,denied);
   ref('info').on('child_removed',s=>{C.delete(s.key);S.sel.delete(s.key);changed()},denied);
-  ref('info').once('value').then(async()=>{await Promise.all(pend);ready=true;changed();purge();if(bad)toast(`有 ${bad} 張打不開（不是用這個密碼存的）`)}).catch(denied);
+  ref('info').once('value').then(async()=>{await Promise.all(pend);ready=true;changed();purge();setInterval(purge,3600000);if(bad)toast(`有 ${bad} 張打不開（不是用這個密碼存的）`)}).catch(denied);
   const bk=s=>dec(s.val().e).then(u=>{const o=JSON.parse(td.decode(u));B.set(s.key,o);changed()}).catch(console.error);
   ref('book').on('child_added',bk,denied);ref('book').on('child_changed',bk,denied);ref('book').on('child_removed',s=>{B.delete(s.key);changed()},denied);
   ref('stats').on('value',s=>{S.st=s.val()||{};foot()});
@@ -434,7 +434,7 @@ function render(){
   cut.forEach((c,i)=>{if(i===f.a.length)h+=`<div class="like">${f.a.length?'這些很像，也看一下：':'沒有完全一樣的，這些很像：'}</div>`;h+=rowH(c)});
   if(both.length>S.max)h+=`<div style="text-align:center"><button class="btn ghost" id="moreRow">再顯示 ${Math.min(PAGE,both.length-S.max)} 張（還有 ${both.length-S.max}）</button></div>`;
   if(!both.length)h=`<div class="empty">${!ready?'讀取中…':!C.size?'還沒有名片。<br>按右上「＋ 新增名片」，或直接把掃描檔拖進來。':S.view==='front'&&!any?'都分類好了。<br>要找名片，用上面搜尋或點標籤。':'沒有符合的名片，換個字試試。'}</div>`;
-  if(S.view==='trash')h=`<div class="tnote">刪掉的名片在這裡放 ${TRASH_DAYS} 天，勾選後可以「還原」。過了 ${TRASH_DAYS} 天，有人打開這個網頁時就會自動整個刪除，救不回來。</div>`+(both.length?h:'<div class="empty">這裡是空的。</div>');
+  if(S.view==='trash')h=`<div class="tnote">刪掉的名片在這裡放 ${TRASH_DAYS} 天，勾選後可以「還原」。過了 ${TRASH_DAYS} 天會自動整個刪除，救不回來。要提早永久刪除，需要密碼。</div>`+(both.length?h:'<div class="empty">這裡是空的。</div>');
   $('#list').innerHTML=h;acts();foot();
 }
 function foot(){const b=Math.max(0,S.st.bytes||0),mb=b/1048576,p=b/1073741824*100,n=live().length;
@@ -442,7 +442,7 @@ function foot(){const b=Math.max(0,S.st.bytes||0),mb=b/1048576,p=b/1073741824*10
   const each=C.size>=20?b/C.size:60*1024;$('#capB').innerHTML=`<b>${n}</b> 張名片，大約還能放 ${Math.max(0,Math.floor((1073741824-b)/Math.max(each,1024)/100)*100).toLocaleString()} 張`;
   $('#capI').style.width=Math.min(100,Math.max(p,b?.6:0))+'%';$('#cap').className='cap'+(p>=90?' full':p>=70?' warn':'');
   $('#foot').innerHTML=`資料會自動更新${lastSync?`，最後更新 ${md(lastSync)} ${p2(new Date(lastSync).getHours())}:${p2(new Date(lastSync).getMinutes())}`:''}。看起來不對就按右上角 ↻。`}
-function acts(){const n=S.sel.size,t=S.view==='trash';$('#acts').classList.toggle('on',n>0);$('#selCnt').textContent=`已選 ${n} 張`;['aTag','aXls'].forEach(i=>$('#'+i).hidden=t);$('#aBack').hidden=!t;$('#aDel').textContent=t?'永久刪除':'🗑 刪除'}
+function acts(){const n=S.sel.size,t=S.view==='trash';$('#acts').classList.toggle('on',n>0);$('#selCnt').textContent=`已選 ${n} 張`;['aTag','aXls'].forEach(i=>$('#'+i).hidden=t);$('#aBack').hidden=!t;$('#aDel').textContent=t?'🔒 永久刪除':'🗑 刪除'}
 let qT;$('#q').oninput=()=>{clearTimeout(qT);qT=setTimeout(()=>{S.max=PAGE;S.sel.clear();render()},150)};
 $('#fold').onclick=$('#tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.view=b.dataset.v;S.max=PAGE;S.sel.clear();S.tags.clear();$('#q').value='';render()};
 $('#bar').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;S.max=PAGE;S.sel.clear();if(S.view==='trash')S.view='front';S.tags.has(t)?S.tags.delete(t):S.tags.add(t);if(words().length)$('#q').value='';render()};
@@ -458,9 +458,12 @@ $('#list').onclick=e=>{
   if(e.target.closest('[data-q]')){S.sel.clear();S.sel.add(id);render();$('#aTag').click();return}
   if(e.target.closest('.ckw')){if(e.target.tagName!=='INPUT')return;S.sel.has(id)?S.sel.delete(id):S.sel.add(id);render();return}
   edit(id)};
+const DEL_CHK='352a5e1ce663d036df07832b6ba90223f925b263fbe516e60394a82690fdf1cd';   // 永久刪除的密碼（只放比對碼，不放密碼）
+async function delPw(n){const v=prompt(`永久刪除 ${n} 張，刪了救不回來。\n請輸入刪除密碼：`);if(v===null)return false;const u=new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode('cards-del:'+v.normalize('NFKC').trim())));
+  if([...u].map(x=>x.toString(16).padStart(2,'0')).join('')===DEL_CHK)return true;toast('密碼不對，沒有刪除');return false}
 const picked=()=>[...S.sel].map(id=>C.get(id)).filter(Boolean);
 $('#aNone').onclick=()=>{S.sel.clear();render()};
-$('#aDel').onclick=guard(async()=>{const a=picked();if(S.view==='trash'){if(!confirm(`永久刪除 ${a.length} 張？刪了救不回來。`))return;await hardDelete(a.map(c=>c.id))}
+$('#aDel').onclick=guard(async()=>{const a=picked();if(S.view==='trash'){if(!await delPw(a.length))return;await hardDelete(a.map(c=>c.id));toast(`已永久刪除 ${a.length} 張`)}
   else{if(!confirm(`刪除 ${a.length} 張？${TRASH_DAYS} 天內可以從「刪除的名片」還原。`))return;await putMany(a.map(c=>({...c,del:Date.now()})))}S.sel.clear();render()});
 $('#aBack').onclick=guard(async()=>{const a=picked();await putMany(a.map(c=>({...c,del:0})));S.sel.clear();toast(`已還原 ${a.length} 張`);render()});
 
@@ -526,7 +529,7 @@ async function edit(id){
   $('#more').open=false;
   const left=live().filter(x=>x.todo).length;
   $('#edT').textContent=c.todo?`核對名片（還有 ${left} 張）`:id?'名片':'自己打一張';
-  $('#edSave').textContent=c.todo&&left>1?'正確，下一張':'存檔';$('#edSkip').hidden=!(c.todo&&left>1);$('#edDel').hidden=!id;
+  $('#edSave').textContent=c.todo&&left>1?'正確，下一張':'存檔';$('#edSkip').hidden=!(c.todo&&left>1);$('#edDel').hidden=!id||!!c.del;
   $('#pv').hidden=!id;$('#ed').classList.toggle('pic',!!c.img);$('#pz').hidden=$('#pvOrg').hidden=$('#pvRot').hidden=$('#pvOcr').hidden=!c.img;$('#pvNew').textContent=c.img?'換一張照片':'📷 加照片';
   $('#pvSrc').textContent=id?`${{scan:'掃描檔',cam:'拍照',hand:'自己打的',xls:'Excel 匯入'}[c.src]||''}${c.fn?'：'+c.fn:''}　${md(c.at)} 上傳`:'';$('#pvImg').removeAttribute('src');E.page=null;
   $('#pvRaw').textContent=c.raw||'';$('#pvRawW').hidden=!c.raw;
