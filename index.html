@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f7a5a">
 <meta name="robots" content="noindex">
-<title>名片收集台 V5</title>
+<title>名片收集台 V7</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
@@ -52,6 +52,9 @@ main>*{grid-column:2}.top{grid-row:1}.work{grid-row:2}.tabs{grid-row:3}.info{gri
 .tg small{opacity:.75;margin-left:5px}
 .tg.on{background:var(--d);color:#fff;font-weight:700}
 .grp{margin-top:10px}.grp>b{display:block;font-size:13px;color:var(--mut);font-weight:400;margin-bottom:4px}.grp>div{display:flex;flex-wrap:wrap;gap:6px}
+.sim{background:#fff3cd;color:#5c4100;border-radius:8px;padding:10px 12px;margin-top:8px;font-size:14px;line-height:1.6}.sim .bs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+input.eye{background:#fff8dc;border-color:var(--y)}
+.st{border-top:1px solid var(--line);padding:12px 0 2px}.st b{display:block;margin-bottom:8px}
 .like{font-size:14px;color:var(--mut);margin:16px 2px 8px}
 .mgr{display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center;margin-top:6px}
 .mgr>span{justify-self:start;overflow-wrap:anywhere;white-space:normal}
@@ -100,7 +103,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 .cropWrap{position:relative;align-self:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;line-height:0;border-radius:6px;cursor:move;background:#e5e7eb}
 .cropWrap img{max-width:100%;max-height:56vh;pointer-events:none;-webkit-touch-callout:none}
 .cropFrame{position:absolute;border:2px solid #2563eb;background:rgba(37,99,235,.08);pointer-events:none}
-.cropFrame b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:26px;text-align:center;border-radius:4px;background:#2563eb;color:#fff;font-size:14px;line-height:24px}
+.cropFrame b{position:absolute;right:0;top:0;min-width:26px;text-align:center;border-radius:4px;background:#2563eb;color:#fff;font-size:14px;line-height:24px}
 .cropFrame i{display:none;position:absolute;width:18px;height:18px;border:0 solid var(--y)}
 .cropFrame.on{border-color:var(--y);background:rgba(245,179,1,.12);z-index:1}.cropFrame.on b{background:var(--y);color:var(--ink)}.cropFrame.on i{display:block}
 .cropFrame i:nth-child(1){left:-3px;top:-3px;border-width:5px 0 0 5px}.cropFrame i:nth-child(2){right:-3px;top:-3px;border-width:5px 5px 0 0}.cropFrame i:nth-child(3){left:-3px;bottom:-3px;border-width:0 0 5px 5px}.cropFrame i:nth-child(4){right:-3px;bottom:-3px;border-width:0 5px 5px 0}
@@ -122,7 +125,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 </style>
 </head>
 <body>
-<header><h1>名片收集台</h1><span class="ver">V5</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
+<header><h1>名片收集台</h1><span class="ver">V7</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
 <div class="cap" id="cap"><div class="r"><span id="capA">總容量：讀取中…</span><span id="capB"></span></div><div class="cbar"><i id="capI"></i></div></div>
 
 <main>
@@ -166,7 +169,9 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
       <div class="end"><button class="btn sm" id="pvOrg">🔍 看原本那一頁</button><button class="btn ghost sm" id="pvRot">↻ 轉 90°</button><button class="btn ghost sm" id="pvNew">換一張照片</button><button class="btn ghost sm" id="pvOcr">重新辨識</button></div>
       <details id="pvRawW"><summary>看辨識出來的全部文字（可複製）</summary><pre id="pvRaw"></pre></details></div>
     <form id="fm" autocomplete="off">
+      <div class="dup" id="two" hidden>這個框裡好像有<b>兩張名片</b>，資料可能混在一起。按左邊「看原本那一頁」→「重新框這張」，只框一張。</div>
       <div class="dup" id="dup" hidden></div>
+      <div id="eyeN" style="font-size:13px;color:#7a5600;margin-bottom:8px" hidden>新的辨識元件沒下載成功，這張是用舊方法認的，黃色兩格常會錯。按「重新辨識」可以再試一次。</div>
       <div class="two"><label class="f">公司（中文）<input name="cz"></label><label class="f">公司（英文）<input name="ce"></label>
       <label class="f">姓名（中文）<input name="nz"></label><label class="f">姓名（英文）<input name="ne"></label>
       <label class="f">職稱（中文）<input name="tz"></label><label class="f">職稱（英文）<input name="te"></label></div>
@@ -214,14 +219,14 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 
 <script>
 /* ===================== 設定 ===================== */
-const VERSION='V5';
+const VERSION='V7';
 document.title='名片收集台 '+VERSION; document.querySelector('.ver').textContent=VERSION;
 const FIREBASE_CONFIG={databaseURL:"https://taitradate-default-rtdb.asia-southeast1.firebasedatabase.app"};
 const PW_BOX='jY+5e82dvfASikkb9pFGVLyjQRkrVso5MoCpFELFiHMziKGFvklflaqqY2/IPwrB49asAOzuDmz7BhFR6AUGbfAEZ84ooMup';   // 名片的鑰匙，用進門密碼鎖起來；要換密碼請找 Claude 重新產生這一串
 const DB_PATH='cards';            // cards/{用密碼算出來的長代號}/info（文字）、img（照片，點開才下載）、book（標籤屬性）、stats；內容全部加密
 const IMG_Q=0.6, IMG_ONE=1600, IMG_MANY=2600;    // 存雲端的是「原本那一整頁」壓縮圖，同一頁的名片共用一張
 const OCR_MAX=2000;               // 辨識用的大圖，只在記憶體，不上傳
-const START_TAGS=['ROAD 公路車','越野','登山車','電動車'];  // 一開始就給的標籤
+const START_TAGS=[];  // 不預設標籤，全部自己加
 const BATCH=50, RECENT_DAYS=14, TRASH_DAYS=7, DAY=86400000, PAGE=100;
 const CDN={ocr:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',xls:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'};
@@ -320,7 +325,7 @@ function zhEn(v){v=String(v||'').trim();if(!hasZh(v))return['',v];const m=v.matc
 function mig(c){[['company','cz','ce'],['name','nz','ne'],['title','tz','te']].forEach(([o,z,e])=>{if(c[o]){const[a,b]=zhEn(c[o]);c[z]=c[z]||a;c[e]=c[e]||b}delete c[o]});return c}   // 舊版資料自動轉
 const co=c=>c.cz||c.ce||'',nm=c=>[c.nz,c.ne].filter(Boolean).join(' '),ti=c=>c.tz||c.te||'';
 const pgOf=c=>c.img?c.pg||c.id:'',FULL={l:0,t:0,r:1,b:1};
-function pack(c){const o={at:c.at||Date.now(),tags:c.tags||[]};FIELDS.forEach(k=>{if(c[k])o[k]=c[k]});['noSend','todo','img','del','sent','raw','ocr','src','fn','pg','fr','rt','nd'].forEach(k=>{if(c[k])o[k]=c[k]});return o}
+function pack(c){const o={at:c.at||Date.now(),tags:c.tags||[]};FIELDS.forEach(k=>{if(c[k])o[k]=c[k]});['noSend','todo','img','del','sent','raw','ocr','src','fn','pg','fr','rt','nd','low','two'].forEach(k=>{if(c[k])o[k]=c[k]});return o}
 async function putMany(cards,imgs={}){
   const ps={};let first=true;
   for(let i=0;i<cards.length;i+=200){const up={};let bytes=0,count=0;
@@ -371,7 +376,7 @@ const allTags=()=>[...new Set([...tagCount(live()).map(x=>x[0]),...DF.keys(),...
 const byGroup=a=>GR.map(g=>({g,l:a.filter(t=>gOf(t)===g.id)})).filter(x=>x.l.length);
 
 /* 模糊搜尋：2＝有這個字（或同義字），1＝很像，0＝不是 */
-const SYN=[['road','公路車','公路自行車'],['mtb','mountain','登山車'],['越野','cyclocross','off-road','offroad'],['gravel','礫石'],['ebike','e-bike','電動車','電輔車','電動自行車'],['turkey','türkiye','turkiye','土耳其'],['taiwan','台灣','臺灣'],['buyer','買主'],['press','media','媒體'],['dealer','distributor','經銷'],['wheel','輪組'],['frame','車架'],['helmet','安全帽']].map(g=>g.map(norm));
+const SYN=[['road','公路車','公路自行車'],['mtb','mountain','登山車'],['越野','cyclocross','off-road','offroad'],['gravel','礫石'],['ebike','e-bike','電動車','電輔車','電動自行車'],['turkey','türkiye','turkiye','土耳其'],['taiwan','台灣','臺灣'],['buyer','買主','買家','採購商'],['press','media','媒體','記者'],['dealer','distributor','經銷','代理商'],['wheel','輪組'],['frame','車架'],['helmet','安全帽']].map(g=>g.map(norm));
 const cj=s=>/[\u3400-\u9fff]/.test(s);
 function near1(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0;while(i<a.length&&a[i]===b[i])i++;if(a.length===b.length)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));return a.length>b.length?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1)}
 function like(w,txt,parts){
@@ -415,7 +420,7 @@ const main_=f=>f.a.length?f.a:f.b;   // 「全選」只選真的符合的，很�
 const rowH=c=>`<div class="row ${S.sel.has(c.id)?'sel':''}" data-id="${c.id}"><label class="ckw"><input type="checkbox" ${S.sel.has(c.id)?'checked':''} aria-label="選取"></label><div class="m">
     <div class="a">${esc(co(c)||nm(c)||(c.todo&&!c.ocr?'等待辨識…':'（沒有公司名）'))}${co(c)&&(nm(c)||ti(c))?`<span>${esc([nm(c),ti(c)].filter(Boolean).join('　'))}</span>`:''}</div>
     <div class="b">${esc([c.email,c.mobile||c.phone].filter(Boolean).join('　'))||'沒有信箱、電話'}</div>
-    <div class="t">${c.del?`<i class="r">剩 ${Math.max(0,Math.ceil((c.del+TRASH_DAYS*DAY-Date.now())/DAY))} 天</i>`:''}${DUP.has(c.id)?'<i class="w">可能建檔過</i>':''}${c.todo?'<i class="w">待核對</i>':''}${c.noSend?'<i class="r">不要寄信</i>':''}${(c.tags||[]).map(t=>`<i style="${tint(t)}">${esc(t)}</i>`).join('')}${c.sent?`<i class="s">${md(c.sent)} 寄過</i>`:''}</div></div>${isFront(c)&&!c.del?'<button class="btn ghost sm q" data-q>貼標籤</button>':''}</div>`;
+    <div class="t">${c.del?`<i class="r">剩 ${Math.max(0,Math.ceil((c.del+TRASH_DAYS*DAY-Date.now())/DAY))} 天</i>`:''}${DUP.has(c.id)?'<i class="w">可能建檔過</i>':''}${c.todo?`<i class="w">待核對</i>`:''}${c.two?'<i class="r">可能框到兩張</i>':''}${c.noSend?'<i class="r">不要寄信</i>':''}${(c.tags||[]).map(t=>`<i style="${tint(t)}">${esc(t)}</i>`).join('')}${c.sent?`<i class="s">${md(c.sent)} 寄過</i>`:''}</div></div>${isFront(c)&&!c.del?'<button class="btn ghost sm q" data-q>貼標籤</button>':''}</div>`;
 function render(){
   DF=defs();GR=groups();
   const l=live();dups(l);const tc=tagCount(l),n=new Map(tc),todo=l.filter(c=>c.todo).length,tr=C.size-l.length,front=l.filter(isFront).length,w=words(),any=w.length||S.tags.size;
@@ -465,16 +470,34 @@ $('#aDel').onclick=guard(async()=>{const a=picked();if(S.view==='trash'){if(!con
 $('#aBack').onclick=guard(async()=>{const a=picked();await putMany(a.map(c=>({...c,del:0})));S.sel.clear();toast(`已還原 ${a.length} 張`);render()});
 
 /* ---------- 選標籤的方塊（貼標籤、編輯共用） ---------- */
+/* 兩個標籤像不像：同義字、一個包含另一個、差一個字、大部分的字一樣 */
+const tk=t=>norm(t).replace(/臺/g,'台').replace(/[\s\-_・·.,/()（）]+/g,'');
+function alike(a,b){a=tk(a);b=tk(b);if(!a||!b||a===b)return a===b&&!!a;
+  for(const g of SYN){const G=g.map(tk);if(G.some(x=>a.includes(x))&&G.some(x=>b.includes(x)))return true}
+  const z=cj(a)||cj(b),[s,l]=a.length<b.length?[a,b]:[b,a];if(/\d{4}/.test(a)&&/\d{4}/.test(b)&&a.match(/\d{4}/)[0]!==b.match(/\d{4}/)[0])return false;   // 年份不同是不同場
+  if(s.length>=(z?2:4)&&l.includes(s))return true;
+  if(!z)return s.length>=4&&near1(a,b);
+  const sb=new Set(b),same=[...new Set(a)].filter(c=>sb.has(c)).length;return s.length>=2&&same>=2&&same/Math.max(new Set(a).size,sb.size)>=.6}
 function picker(box,inp,get,set){
-  const draw=()=>{const w=norm($(inp).value).trim(),on=get(),a=[...new Set([...on,...allTags()])].filter(t=>!w||on.includes(t)||like(w,norm(t),[norm(t),...norm(t).split(/\s+/)]));
-    $(box).innerHTML=byGroup(a).map(x=>`<div class="grp"><b>${esc(x.g.name)}</b><div>${x.l.map(t=>block(t,on.includes(t))).join('')}</div></div>`).join('')+(w&&!allTags().some(t=>norm(t)===w)?`<div class="end" style="margin-top:10px"><button type="button" class="btn sm ghost" data-new>＋ 新標籤「${esc($(inp).value.trim())}」</button></div>`:'')};
-  const add=()=>{const v=splitTags($(inp).value);if(!v.length)return;set([...new Set([...get(),...v.map(x=>allTags().find(t=>norm(t)===norm(x))||x)])]);$(inp).value='';draw()};
+  let ok='';   // 已經說「還是要新增」的字
+  const cnt=()=>new Map(tagCount(live())),fresh=()=>splitTags($(inp).value).filter(x=>!allTags().some(t=>tk(t)===tk(x)));
+  const sims=x=>{const n=cnt();return[...new Set([...get(),...allTags()])].filter(t=>alike(t,x)).sort((a,b)=>(n.get(b)||0)-(n.get(a)||0)).slice(0,6)};
+  const draw=()=>{const w=norm($(inp).value).trim(),on=get(),n=cnt(),a=[...new Set([...on,...allTags()])].filter(t=>!w||on.includes(t)||like(w,norm(t),[norm(t),...norm(t).split(/\s+/)])),f=fresh(),x=f[0],S=x&&x!==ok?sims(x):[];
+    $(box).innerHTML=(S.length?`<div class="sim">有人用過類似的標籤，要用一樣的嗎？<div class="bs">${S.map(t=>block(t,on.includes(t),n.get(t)||0)).join('')}</div><div class="bs"><button type="button" class="btn ghost sm" data-new>都不是，新增「${esc(x)}」</button></div></div>`
+        :x?`<div class="end" style="margin-top:10px"><button type="button" class="btn sm ghost" data-new>＋ 新標籤「${esc(x)}」</button></div>`:'')
+      +byGroup(a.filter(t=>!S.includes(t))).map(g=>`<div class="grp"><b>${esc(g.g.name)}</b><div>${g.l.map(t=>block(t,on.includes(t))).join('')}</div></div>`).join('')};
+  // 回傳 false＝有類似的，先讓人選
+  const add=force=>{const v=splitTags($(inp).value);if(!v.length)return true;const q=fresh().find(x=>x!==ok&&sims(x).length);
+    if(q&&!force){draw();toast('有人用過類似的，先選要不要用一樣的');return false}
+    if(q&&force&&v.length>1){ok=q;set([...new Set([...get(),q])]);$(inp).value=v.filter(x=>x!==q).join(', ');draw();return true}
+    set([...new Set([...get(),...v.map(x=>allTags().find(t=>tk(t)===tk(x))||x)])]);$(inp).value='';ok='';draw();return true};
   $(inp).oninput=draw;$(inp).onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();add()}};
-  $(box).onclick=e=>{if(e.target.closest('[data-new]'))return add();const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,g=get();set(g.includes(t)?g.filter(x=>x!==t):[...g,t]);if($(inp).value)$(inp).value='';draw()};
+  $(box).onclick=e=>{if(e.target.closest('[data-new]'))return add(true);const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,g=get(),sim=b.closest('.sim');set(g.includes(t)?(sim?g:g.filter(x=>x!==t)):[...g,t]);
+    const v=splitTags($(inp).value);$(inp).value=v.length>1?v.filter(x=>x!==fresh()[0]).join(', '):'';draw()};
   return{draw,add}}
 let MT=[];const mtP=picker('#mtBox','#mtIn',()=>MT,v=>MT=v);
 $('#aTag').onclick=()=>{$('#mtT').textContent=`幫 ${S.sel.size} 張名片貼標籤`;$('#mtIn').value='';MT=[];mtP.draw();open_('#mTag')};
-const batchTag=add=>guard(async()=>{mtP.add();const t=MT;if(!t.length)return toast('先選一個標籤');const a=picked();
+const batchTag=add=>guard(async()=>{if(add&&!mtP.add())return;const t=MT;if(!t.length)return toast('先選一個標籤');const a=picked();
   await putMany(a.map(c=>({...c,tags:add?[...new Set([...(c.tags||[]),...t])]:(c.tags||[]).filter(x=>!t.includes(x))})));close_('#mTag');S.sel.clear();changed();toast(`${a.length} 張已${add?'貼上':'拿掉'}：${t.join('、')}`)});
 $('#mtAdd').onclick=batchTag(true);$('#mtRm').onclick=batchTag(false);
 
@@ -508,6 +531,7 @@ async function edit(id){
   $('#pv').hidden=!id;$('#ed').classList.toggle('pic',!!c.img);$('#pvImg').hidden=$('#pvOrg').hidden=$('#pvRot').hidden=$('#pvOcr').hidden=!c.img;$('#pvNew').textContent=c.img?'換一張照片':'📷 加照片';
   $('#pvSrc').textContent=id?`${{scan:'掃描檔',cam:'拍照',hand:'自己打的',xls:'Excel 匯入'}[c.src]||''}${c.fn?'：'+c.fn:''}　${md(c.at)} 上傳`:'';$('#pvImg').removeAttribute('src');E.page=null;
   $('#pvRaw').textContent=c.raw||'';$('#pvRawW').hidden=!c.raw;
+  ['cz','nz'].forEach(k=>inp(k).classList.toggle('eye',!!(c.todo&&c.img&&c.low)));$('#eyeN').hidden=!(c.todo&&c.img&&c.low);$('#two').hidden=!c.two;
   edP.draw();dupCheck();open_('#mEd');$('#mEd').scrollTop=0;
   if(c.img){try{const b=await pageBlob(pgOf(c));if(E.id!==id)return;E.page=b;await showPic(c);
     if(c.todo&&!c.ocr&&ocrId!==id&&!OQ.some(x=>x.id===id))reOcr()}catch(e){console.error(e);toast('照片讀不到')}}
@@ -531,12 +555,12 @@ $('#dup').onclick=guard(async e=>{const a=e.target.dataset.d,d=dupC;if(!a||!d)re
   // 合併：以這張為主，空的欄位用舊的補，標籤加在一起；舊的進「刪除的名片」
   FIELDS.forEach(k=>{if(!inp(k).value.trim()&&d[k])inp(k).value=d[k]});if(d.note&&!inp('note').value.includes(d.note))inp('note').value+='；'+d.note;
   E.tags=[...new Set([...d.tags,...E.tags])];if(d.noSend)inp('noSend').checked=true;edP.draw();E.merge=d.id;$('#dup').innerHTML='已合併到這張。按「存檔」後，舊的那張會移到「刪除的名片」，7 天內可以還原。'});
-fm.onsubmit=guard(async e=>{e.preventDefault();edP.add();
+fm.onsubmit=guard(async e=>{e.preventDefault();if(!edP.add())return;
   const o=C.get(E.id)||{at:Date.now(),src:'hand'},c={...o,id:E.id==='new'?newId():E.id,tags:E.tags,noSend:inp('noSend').checked,nd:E.nd};
   FIELDS.forEach(k=>c[k]=inp(k).value.trim());
   if(!FIELDS.some(k=>c[k]))return toast('至少填一格');
   if(c.email&&!validMail(c.email)){inp('email').focus();return toast('Email 看起來不對，請再看一下')}
-  const was=o.todo;c.todo=0;c.raw='';$('#edSave').disabled=true;
+  const was=o.todo;c.todo=0;c.raw='';c.two=0;$('#edSave').disabled=true;
   const mo=E.merge&&C.get(E.merge);if(mo&&mo.sent)c.sent=Math.max(c.sent||0,mo.sent);if(mo&&!c.img&&mo.img)['img','pg','fr','rt','fn','ps'].forEach(k=>c[k]=k==='pg'?pgOf(mo):mo[k]);
   try{await putMany([c]);if(mo){const x={...mo,del:Date.now()};await putMany([x]);C.set(x.id,x)}}finally{$('#edSave').disabled=false}
   C.set(c.id,c);toast(c.tags.length?'已存檔':'已存檔，放在「還沒分類」');next(was?c:null);render()});
@@ -578,22 +602,26 @@ async function pump(){if(upping)return;upping=true;
       await putMany(cs,{[pg]:j});keepPage(pg,j);UQ.shift();cs.forEach(c=>newIds.add(c.id));cs.forEach(c=>OQ.push({id:c.id,src:it.p.src,fr:c.fr,rt:0}));runOcr()}
     catch(e){console.error(e);upping=false;work('上傳不上去，5 秒後再試…');setTimeout(pump,5000);return}work()}
   upping=false;work()}
-function work(t){const n=UQ.length,m=ocrAll-ocrDone;$('#work').hidden=!t&&!n&&m<=0;$('#work').textContent=t||(n?`照片上傳中，還有 ${n} 頁（先別關網頁）`:`文字辨識中 ${Math.min(ocrDone+1,ocrAll)}/${ocrAll}（第一次要下載辨識檔，會久一點）`);
+function work(t){const n=UQ.length,m=ocrAll-ocrDone;$('#work').hidden=!t&&!n&&m<=0;$('#work').textContent=t||(n?`照片上傳中，還有 ${n} 頁（先別關網頁）`:`文字辨識中 ${Math.min(ocrDone+1,ocrAll)}/${ocrAll}`);
   if(!n&&m<=0){ocrAll=ocrDone=0}}
 addEventListener('beforeunload',e=>{if(UQ.length||OQ.length||ocring){e.preventDefault();e.returnValue=''}});
 function pick(accept,cam,cb){const f=document.createElement('input');f.type='file';f.accept=accept;f.multiple=!cam;if(cam)f.capture='environment';f.hidden=true;f.onchange=()=>{const a=[...f.files];f.remove();if(a.length)cb(a)};document.body.appendChild(f);f.click()}
+async function dpi(f){try{const u=new Uint8Array(await f.slice(0,4096).arrayBuffer()),n=(i,k)=>{let v=0;while(k--)v=v*256+u[i++];return v};let d=0;
+  if(u[0]===0xFF&&u[6]===0x4A&&u[7]===0x46)d=u[13]===1?n(14,2):u[13]===2?n(14,2)*2.54:0;
+  else if(u[0]===0x89)for(let i=8;i<4000;){const l=n(i,4),t=String.fromCharCode(...u.slice(i+4,i+8));if(t==='pHYs'){d=u[i+16]===1?n(i+8,4)*.0254:0;break}if(t==='IDAT')break;i+=l+12}
+  return d>=145&&d<=1300?d:0}catch(e){return 0}}   // 72、96 這種多半是假的，不採用
 // 檔案 → 一頁一頁的圖；PDF 每一頁算一張
 async function pages(files){const out=[];let bad=0;files=[...files].sort((x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true}));
   for(const f of files){try{
     if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){toast('讀取 PDF…');await lib(CDN.pdf);pdfjsLib.GlobalWorkerOptions.workerSrc=CDN.pdfw;
       const d=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
       for(let p=1;p<=d.numPages;p++){const g=await d.getPage(p),v0=g.getViewport({scale:1}),v=g.getViewport({scale:3508/Math.max(v0.width,v0.height)}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await g.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
-        out.push({src:await new Promise(r=>c.toBlob(r,'image/jpeg',.92)),name:`${f.name} 第 ${p} 頁`});c.width=0}
-    }else{await toImg(f);out.push({src:f,name:f.name})}
+        out.push({src:await new Promise(r=>c.toBlob(r,'image/jpeg',.92)),name:`${f.name} 第 ${p} 頁`,mm:Math.max(v0.width,v0.height)/72*25.4});c.width=0}
+    }else{const i=await toImg(f),q=await dpi(f);out.push({src:f,name:f.name,mm:q?Math.max(i.naturalWidth,i.naturalHeight)/q*25.4:0})}
   }catch(e){console.error(e);bad++}}
   if(bad)toast(`有 ${bad} 個檔案讀不到（請用 JPG、PNG 或 PDF）`);return out}
 /* 自動找名片：先找有邊、有底色的長方形；A4／Letter 掃描再用「名片大約 9×5.4 公分」把文字分堆 */
-function detect(im,cam){const s=draw(im,700),W=s.width,H=s.height,d=s.getContext('2d').getImageData(0,0,W,H).data,ch=[[],[],[]];
+function detect(im,cam,real){const s=draw(im,700),W=s.width,H=s.height,d=s.getContext('2d').getImageData(0,0,W,H).data,ch=[[],[],[]];
   for(let x=0;x<W;x+=3)for(const y of[2,H-3])for(let k=0;k<3;k++)ch[k].push(d[(y*W+x)*4+k]);for(let y=0;y<H;y+=3)for(const x of[2,W-3])for(let k=0;k<3;k++)ch[k].push(d[(y*W+x)*4+k]);
   const bg=ch.map(a=>a.sort((x,y)=>x-y)[a.length>>1]),df=new Uint8Array(W*H);for(let i=0;i<df.length;i++)df[i]=Math.max(Math.abs(d[i*4]-bg[0]),Math.abs(d[i*4+1]-bg[1]),Math.abs(d[i*4+2]-bg[2]));
   const comps=(on,gap)=>{const lab=new Int32Array(W*H),st=[],out=[];let n=0;for(let i=0;i<on.length;i++){if(!on[i]||lab[i])continue;n++;lab[i]=n;st.push(i);const b={n,x0:W,y0:H,x1:0,y1:0,c:0};
@@ -608,13 +636,13 @@ function detect(im,cam){const s=draw(im,700),W=s.width,H=s.height,d=s.getContext
       if(Math.min(l/h,r/h,t/w,bo/w)>.78)ok.push(b)}
     const top=ok.filter(a=>!ok.some(b=>b!==a&&b.x0<=a.x0&&b.y0<=a.y0&&b.x1>=a.x1&&b.y1>=a.y1)),sum=l=>l.reduce((v,b)=>v+(b.x1-b.x0)*(b.y1-b.y0),0);if(top.length>A.length||(top.length===A.length&&sum(top)>sum(A)*1.1))A=top}
   // B. 白紙白名片：看不到邊，用文字分堆
-  const asp=Math.max(W/H,H/W),mm=asp>1.39&&asp<1.44?Math.max(W,H)/297:asp>1.28&&asp<1.31?Math.max(W,H)/279:0;let Bx=[];
-  if(!cam&&mm){const on=new Uint8Array(W*H);for(let i=0;i<on.length;i++)on[i]=df[i]>45?1:0;A.forEach(b=>{for(let y=Math.max(0,b.y0-3);y<=Math.min(H-1,b.y1+3);y++)on.fill(0,y*W+Math.max(0,b.x0-3),y*W+Math.min(W-1,b.x1+3)+1)});
-    let L=comps(on,3).out.filter(b=>b.c>4);const fit=(w,h)=>w<=93*mm&&h<=57*mm;
+  const asp=Math.max(W/H,H/W),known=real>=60&&real<=450?[real]:asp>1.39&&asp<1.44?[297,210]:asp>1.28&&asp<1.31?[279]:Math.min(...bg)>225?[297,270,240,210,180]:[];let Bx=[],bs=-1e9;
+  if(!cam)for(const len of known){const mm=Math.max(W,H)/len;const on=new Uint8Array(W*H);for(let i=0;i<on.length;i++)on[i]=df[i]>30?1:0;A.forEach(b=>{for(let y=Math.max(0,b.y0-3);y<=Math.min(H-1,b.y1+3);y++)on.fill(0,y*W+Math.max(0,b.x0-3),y*W+Math.min(W-1,b.x1+3)+1)});
+    let L=comps(on,3).out.filter(b=>{const w=b.x1-b.x0+1,h=b.y1-b.y0+1,edge=b.x0<4*mm||b.y0<4*mm||b.x1>W-4*mm||b.y1>H-4*mm;return Math.max(w,h)>1.6*mm&&!(Math.min(w,h)<4*mm&&(Math.max(w,h)>96*mm||edge&&Math.max(w,h)>25*mm&&Math.min(w,h)<1.5*mm))});const fit=(w,h)=>w<=95*mm&&h<=60*mm;   // 灰塵、紙邊黑線不算
     if(L.length<400&&L.every(b=>fit(b.x1-b.x0,b.y1-b.y0)||fit(b.y1-b.y0,b.x1-b.x0))){
       for(;;){let m=null,md_=1e9;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],dx=Math.max(0,a.x0-b.x1,b.x0-a.x1),dy=Math.max(0,a.y0-b.y1,b.y0-a.y1),g=Math.hypot(dx,dy);if(g<md_&&fit(Math.max(a.x1,b.x1)-Math.min(a.x0,b.x0),Math.max(a.y1,b.y1)-Math.min(a.y0,b.y0))){md_=g;m=[i,j]}}
         if(!m)break;const[a,b]=[L[m[0]],L[m[1]]];L.splice(m[1],1);L[m[0]]={x0:Math.min(a.x0,b.x0),y0:Math.min(a.y0,b.y0),x1:Math.max(a.x1,b.x1),y1:Math.max(a.y1,b.y1)}}
-      Bx=L.filter(b=>b.x1-b.x0>18*mm&&b.y1-b.y0>8*mm).map(b=>({x0:b.x0-3*mm,y0:b.y0-3*mm,x1:b.x1+3*mm,y1:b.y1+3*mm}))}}
+      const q=L.filter(b=>b.x1-b.x0>18*mm&&b.y1-b.y0>8*mm),sc=q.reduce((v,b)=>{const w=(b.x1-b.x0)/mm,h=(b.y1-b.y0)/mm;return v+(w>58&&h>26?1:-.6)},0)/Math.max(1,q.length);if(q.length&&sc>bs+.01){bs=sc;Bx=q.map(b=>({x0:b.x0-3*mm,y0:b.y0-3*mm,x1:b.x1+3*mm,y1:b.y1+3*mm}))}}}
   let R=[...A.map(b=>({x0:b.x0-2,y0:b.y0-2,x1:b.x1+3,y1:b.y1+3})),...Bx];
   if(!R.length){let x0=W,y0=H,x1=-1,y1=-1;if(Math.min(...bg)>225)for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(df[y*W+x]>25){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
     if(x1-x0<60||y1-y0<30||(x1-x0)*(y1-y0)>W*H*.8)return[{...FULL}];R=[{x0:x0-12,y0:y0-12,x1:x1+13,y1:y1+13}]}
@@ -627,7 +655,7 @@ function crop(list,o={}){return new Promise(ok=>{
   const P=[],W=$('#crW');let n=0,k=0,url='',g=null;
   const btn=(t,c,fn,off)=>{const b=document.createElement('button');b.className='btn '+c;b.textContent=t;b.disabled=!!off;b.onclick=fn;return b};
   const thumb=i=>draw(i,130).toDataURL('image/jpeg',.7),total=()=>P.reduce((a,p)=>a+p.fs.length,0),area=f=>(f.r-f.l)*(f.b-f.t);
-  async function add(l){const first=P.length;for(const x of l){const i=await toImg(x.src);let fs=x.fs||detect(i,o.cam);if(o.one)fs=[fs.reduce((a,b)=>area(b)>area(a)?b:a)];P.push({...x,fs,th:thumb(i)})}await show(first)}
+  async function add(l){const first=P.length;for(const x of l){const i=await toImg(x.src);let fs=x.fs||detect(i,o.cam,x.mm);if(o.one)fs=[fs.reduce((a,b)=>area(b)>area(a)?b:a)];P.push({...x,fs,th:thumb(i)})}await show(first)}
   function boxes(){W.querySelectorAll('.cropFrame').forEach(e=>e.remove());P[n].fs.forEach((f,i)=>{const e=document.createElement('div');e.className='cropFrame'+(i===k?' on':'');e.innerHTML=`<i></i><i></i><i></i><i></i>${P[n].fs.length>1?`<b>${i+1}</b>`:''}`;e.style.cssText=`left:${f.l*100}%;top:${f.t*100}%;right:${(1-f.r)*100}%;bottom:${(1-f.b)*100}%`;W.append(e)})}
   function bar(){const p=P[n],m=p.fs.length;$('#crT').textContent=o.one?'重新框這張名片':P.length>1?`第 ${n+1} 頁（共 ${P.length} 頁）`:'確認名片範圍';
     $('#crH').textContent=o.one?'拉黃框的邊或角，只留下名片。':m>1?`這頁自動找到 ${m} 張。點一個框，再拉邊或角調整。`:'拉黃框的邊或角，只留下名片。';
@@ -653,6 +681,54 @@ const takeFiles=guard(async(files,cam)=>{close_('#mAdd');const p=await pages(fil
   S.view='front';S.tags.clear();$('#q').value='';for(const x of r)await addPage(x,{src:cam?'cam':'scan',...(cam?{}:{fn:x.name})})});
 
 /* ===================== 辨識 ===================== */
+/* 主要引擎：PP-OCRv6（專門認中文，也認英文、土耳其文）。在自己電腦上跑，名片不會傳出去；第一次要下載約 35 MB，之後就留在這台裝置 */
+const PP={ort:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/',
+  det:['https://cdn.jsdelivr.net/npm/@deepailab/ocr-detector@3.10.0/PP-OCRv6_det_small.onnx','090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f'],
+  rec:['https://cdn.jsdelivr.net/npm/@deepailab/ocr-recognizer@3.10.0/PP-OCRv6_rec_small.onnx','6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884']};
+const PPW=`let D,R,CH;
+const ready=d=>(async()=>{importScripts(d.ort+'ort.wasm.min.js');ort.env.wasm.wasmPaths=d.ort;ort.env.wasm.numThreads=1;
+  D=await ort.InferenceSession.create(d.det,{executionProviders:['wasm']});R=await ort.InferenceSession.create(d.rec,{executionProviders:['wasm']});
+  const u=new Uint8Array(d.rec),k=[0x0a,9,99,104,97,114,97,99,116,101,114,0x12];let p=-1;for(let i=u.length-12;i>=0;i--){let j=0;while(j<12&&u[i+j]===k[j])j++;if(j===12){p=i+12;break}}
+  let n=0,b=0,c;do{c=u[p++];n+=(c&127)*2**b;b+=7}while(c&128);CH=new TextDecoder().decode(u.subarray(p,p+n)).split('\\n').map(x=>x.replace('\\r',''));if(CH[CH.length-1]==='')CH.pop()})();
+onmessage=async e=>{const m=e.data;try{let o;if(m.t==='init')await ready(m);
+  else if(m.t==='det'){const r=await D.run({[D.inputNames[0]]:new ort.Tensor('float32',m.x,[1,3,m.h,m.w])});o=r[D.outputNames[0]].data}
+  else{const r=await R.run({[R.inputNames[0]]:new ort.Tensor('float32',m.x,[1,3,48,m.w])}),q=r[R.outputNames[0]],T=q.dims[1],K=q.dims[2],d=q.data;let s='',l=0,c=0,n=0;
+    for(let t=0;t<T;t++){let b=0,v=-1;for(let k=0,i=t*K;k<K;k++,i++)if(d[i]>v){v=d[i];b=k}if(b&&b!==l){s+=b-1<CH.length?CH[b-1]:' ';c+=v;n++}l=b}o={s,c:n?c/n:0}}
+  postMessage({id:m.id,o})}catch(x){postMessage({id:m.id,err:String(x&&x.message||x)})}}`;
+let ppP=null,ppW=null,ppN=0,ppBad=0;const ppQ=new Map();
+const ppAsk=(m,tr)=>new Promise((r,j)=>{m.id=++ppN;ppQ.set(m.id,[r,j]);ppW.postMessage(m,tr||[])});
+async function getModel([u,sum],say){let c=null,b=null;try{c=await caches.open('cards-ocr');const h=await c.match(u);if(h)b=await h.arrayBuffer()}catch(e){}
+  const good=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',x))].map(v=>v.toString(16).padStart(2,'0')).join('')===sum;
+  if(b&&await good(b))return b;const r=await fetch(u);if(!r.ok)throw new Error('下載失敗 '+r.status);const all=+r.headers.get('content-length')||0,rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;say(n)}
+  b=await new Blob(a).arrayBuffer();if(!await good(b))throw new Error('辨識檔不完整');if(c)c.put(u,new Response(b.slice(0))).catch(()=>{});return b}
+function ppInit(){if(!ppP)ppP=(async()=>{const g=[0,0],say=i=>n=>{g[i]=n;work(`下載辨識元件 ${Math.min(99,Math.round((g[0]+g[1])/311640))}%（只有第一次要等）`)};const[det,rec]=await Promise.all([getModel(PP.det,say(0)),getModel(PP.rec,say(1))]);
+    ppW=new Worker(URL.createObjectURL(new Blob([PPW],{type:'text/javascript'})));ppW.onmessage=e=>{const q=ppQ.get(e.data.id);if(!q)return;ppQ.delete(e.data.id);e.data.err?q[1](new Error(e.data.err)):q[0](e.data.o)};ppW.onerror=e=>{ppQ.forEach(q=>q[1](new Error(e.message||'辨識元件錯誤')));ppQ.clear()};
+    await ppAsk({t:'init',ort:PP.ort,det,rec},[det,rec]);work()})().catch(e=>{ppP=null;if(ppW){ppW.terminate();ppW=null}throw e});return ppP}
+const chw=(cv,w,h)=>{const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,n=w*h,x=new Float32Array(n*3);for(let i=0;i<n;i++){x[i]=d[i*4+2]/127.5-1;x[n+i]=d[i*4+1]/127.5-1;x[2*n+i]=d[i*4]/127.5-1}return x};
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';return[c,x]};
+// 一塊字的最小外框（可以是斜的）
+function minRect(P){P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=A=>{const h=[];for(const p of A){while(h.length>1&&cr(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)}h.pop();return h},H=[...half(P),...half([...P].reverse())];let best=null;
+  for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!l)continue;const u=[(b[0]-a[0])/l,(b[1]-a[1])/l];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of H){const x=p[0]*u[0]+p[1]*u[1],y=-p[0]*u[1]+p[1]*u[0];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+    const w=x1-x0,h=y1-y0;if(!best||w*h<best.a){const cx=(x0+x1)/2,cy=(y0+y1)/2;best={a:w*h,cx:cx*u[0]-cy*u[1],cy:cx*u[1]+cy*u[0],w,h,t:Math.atan2(u[1],u[0])}}}
+  if(!best)return null;while(best.t>Math.PI/4){best.t-=Math.PI/2;[best.w,best.h]=[best.h,best.w]}while(best.t<=-Math.PI/4){best.t+=Math.PI/2;[best.w,best.h]=[best.h,best.w]}return best}
+async function ppRead(im){await ppInit();
+  let k=Math.max(1,736/Math.min(im.width,im.height));k=Math.min(k,2200/Math.max(im.width,im.height));const w=Math.max(32,Math.round(im.width*k/32)*32),h=Math.max(32,Math.round(im.height*k/32)*32),[a,ax]=canvas(w,h);ax.drawImage(im,0,0,w,h);
+  const x=chw(a,w,h),m=await ppAsk({t:'det',x,w,h},[x.buffer]),on=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let i=0;i<w;i++)if(m[y*w+i]>.3)for(let v=0;v<2;v++)for(let u=0;u<2;u++)if(y+v<h&&i+u<w)on[(y+v)*w+i+u]=1;
+  const bx=[],st=[];for(let i=0;i<on.length;i++){if(on[i]!==1)continue;on[i]=2;st.push(i);const P=[];let sc=0,n=0;while(st.length){const q=st.pop(),X=q%w,Y=(q-X)/w;sc+=m[q];n++;let ed=0;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const A=X+u,B=Y+v;if(A<0||B<0||A>=w||B>=h){ed=1;continue}const j=B*w+A;if(!on[j])ed=1;else if(on[j]===1){on[j]=2;st.push(j)}}if(ed)P.push([X,Y])}
+    if(n<12||sc/n<.5)continue;const b=minRect(P);if(!b||Math.min(b.w,b.h)<3)continue;const d=b.w*b.h*1.6/(2*(b.w+b.h));b.w+=2*d;b.h+=2*d;bx.push(b)}
+  const sx=im.width/w,sy=im.height/h,L=[];
+  for(const b of bx){const tall=b.h>b.w*1.5,bw=tall?b.h:b.w,bh=tall?b.w:b.h,W=Math.max(16,Math.min(2400,Math.round(48*bw/bh))),[c,cx]=canvas(W,48);cx.fillStyle='#fff';cx.fillRect(0,0,W,48);
+    cx.translate(W/2,24);cx.scale(W/bw,48/bh);cx.rotate(tall?Math.PI/2-b.t:-b.t);cx.translate(-b.cx,-b.cy);cx.scale(1/sx,1/sy);cx.drawImage(im,0,0);const y=chw(c,W,48),o=await ppAsk({t:'rec',x:y,w:W},[y.buffer]);
+    if(o.s.trim()&&o.c>.6)L.push({s:o.s.trim(),c:o.c,x:(b.cx-b.w/2)*sx,y:b.cy*sy,h:bh*sy,tall})}
+  L.sort((p,q)=>p.y-q.y||p.x-q.x);const rows=[];for(const l of L){const g=rows.find(g=>Math.abs(g[0].y-l.y)<Math.min(g[0].h,l.h)*.4);g?g.push(l):rows.push([l])}rows.forEach(g=>g.sort((p,q)=>p.x-q.x));rows.forEach(g=>{for(let i=0;i+1<g.length;)if(/^[\u3400-\u9fff]{1,2}$/.test(g[i+1].s)&&/^[\u3400-\u9fff]{1,3}$/.test(g[i].s)&&(g[i].s+g[i+1].s).length<5&&(g[i].s.length===1||g[i+1].s.length===1)&&Math.abs(g[i].h-g[i+1].h)<g[i].h*.45){g[i].s+=g[i+1].s;g[i].c=Math.min(g[i].c,g[i+1].c);g.splice(i+1,1)}else i++});   // 「洪　惠　芬」這種拉開的名字接回來
+  const F=rows.flat(),len=F.reduce((v,l)=>v+l.s.length,0);
+  // 臺灣名片：少數字會被認成簡體或形近字，換回來
+  const fix=t=>/[\u4e00-\u9fff]/.test(t)?t.replace(/内/g,'內').replace(/傅真/g,'傳真').replace(/台湾/g,'台灣').replace(/电/g,'電').replace(/话/g,'話'):t;
+  F.forEach(l=>l.s=fix(l.s));return{L:F,text:F.map(l=>l.s).join('\n'),conf:len?F.reduce((v,l)=>v+l.c*l.s.length,0)/len:0,len,tall:F.filter(l=>l.tall).length>F.length/2}}
+async function ppCard(it){let rt=it.rt||0,im=await cutOut(it.src,it.fr,rt),d=await ppRead(im),turn=0;const val=q=>(q.tall?.3:1)*q.conf*Math.sqrt(q.len);
+  if(!it.force&&d.len&&(d.tall||d.conf<.8))for(const a of[90,270,180]){const e=await ppRead(await cutOut(it.src,it.fr,a));if(val(e)>val(d)*1.05){d=e;turn=a}if(d.conf>.93&&!d.tall)break}
+  return{text:d.text,L:d.L,turn}}
+// 備用引擎（上面那個下載不到時才用）
 const wks={};   // 中文＋英文先辨識；看起來是土耳其名片才再用土耳其文辨識一次（一起辨識會害中文名字認錯）
 async function worker(g){if(!wks[g])wks[g]=(async()=>{await lib(CDN.ocr);const w=await Tesseract.createWorker(g.split('+'),1);await w.setParameters({tessedit_pageseg_mode:'11'});return w})().catch(e=>{delete wks[g];throw e});return wks[g]}
 function big(cv){const k=Math.max(1,Math.min(3,1600/Math.max(cv.width,cv.height))),c=document.createElement('canvas');c.width=cv.width*k;c.height=cv.height*k;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.filter='grayscale(1) contrast(1.15)';x.drawImage(cv,0,0,c.width,c.height);return c}
@@ -666,32 +742,37 @@ function bw(cv){const W=cv.width,H=cv.height,x=cv.getContext('2d'),d=x.getImageD
 const quality=d=>d.confidence+(/[\w.+-]+@[\w-]+\.\w/.test(d.text)?15:0);
 async function best(w,im){const o={rotateAuto:true},a=(await w.recognize(im,o)).data;if(quality(a)>=95)return a;const b=(await w.recognize(bw(im),o)).data;return quality(b)>quality(a)?b:a}
 async function runOcr(){if(ocring)return;ocring=true;
-  while(OQ.length){const it=OQ.shift();ocrId=it.id;work();let raw=null,zh='';
-    try{let im=big(await cutOut(it.src,it.fr,it.rt)),w=await worker('chi_tra+eng'),d=await best(w,im);
+  while(OQ.length){const it=OQ.shift();ocrId=it.id;work();let raw=null,zh='',low=0,hs=null;
+    if(ppBad<3)try{const d=await ppCard(it);raw=d.text;hs=new Map(d.L.map(l=>[l.s,l.h]));if(d.turn)it.turn=d.turn;ppBad=0}catch(e){console.error(e);ppBad++}
+    if(raw===null)try{low=1;let im=big(await cutOut(it.src,it.fr,it.rt)),w=await worker('chi_tra+eng'),d=await best(w,im);
       if(!it.force&&quality(d)<62){for(const a of[90,270,180]){const m=big(await cutOut(it.src,it.fr,a)),e=(await w.recognize(m)).data;if(quality(e)>quality(d)+12){d=e;im=m;it.turn=a}if(quality(d)>=80)break}}   // 名片放橫的、倒的：自動轉正
       raw=d.text;
-      if(hasZh(raw)&&!parseCard(raw).nz)zh=(await best(await worker('chi_tra'),im)).text;   // 中文名字常被當成英文，沒抓到就用純中文再認一次
+      if(hasZh(raw)&&!parseCard(raw).nz){const z=await worker('chi_tra'),k=Math.min(1,1600/Math.max(im.width,im.height)),m=document.createElement('canvas');m.width=im.width*k;m.height=im.height*k;m.getContext('2d').drawImage(im,0,0,m.width,m.height);
+        for(const a of['4','11']){await z.setParameters({tessedit_pageseg_mode:a});zh=(await z.recognize(m,{rotateAuto:true})).data.text;if(parseCard(zh).nz)break}}   // 中文名字常被當成英文，沒抓到就用純中文再認一次
       if(!/[\u4e00-\u9fff]{2}/.test(raw.replace(/ /g,''))&&/\+ ?90|\.tr\b|istanbul|ankara|izmir|bursa|\b(cad|sok|mah)\b|\bA\.? ?[SŞ]\./i.test(raw))raw=(await best(await worker('tur+eng'),im)).text}catch(e){console.error(e);toast('這張辨識失敗，可以看照片自己打');}
-    try{const c=C.get(it.id);if(raw!==null&&c&&(c.todo||it.force)){const p=parseCard(raw);if(zh&&!p.nz){const z=parseCard(zh);if(z.nz){p.nz=z.nz;if(z.tz)p.tz=z.tz}}
-      const n={...c,ocr:1};if(it.turn)n.rt=it.turn;if(c.todo)n.raw=p.raw;
+    try{const c=C.get(it.id);if(raw!==null&&c&&(c.todo||it.force)){const p=parseCard(raw,hs);if(zh&&!p.nz){const z=parseCard(zh);if(z.nz){p.nz=z.nz;if(z.tz)p.tz=z.tz}}
+      const n={...c,ocr:1};n.two=p.two;n.low=low;if(it.turn)n.rt=it.turn;if(c.todo)n.raw=p.raw;
       FIELDS.forEach(k=>{if(p[k]&&(!n[k]||(it.force&&c.todo)))n[k]=p[k]});
       if(c.todo){await putMany([n]);C.set(it.id,n);changed()}
-      if(E.id===it.id){FIELDS.forEach(k=>{if(n[k]&&(!inp(k).value||(it.force&&c.todo)))inp(k).value=n[k]});$('#pvRaw').textContent=p.raw;$('#pvRawW').hidden=!p.raw;dupCheck();if(it.turn&&E.page)showPic(n);if(it.force)toast('辨識好了，請核對')}}}catch(e){console.error(e)}
+      if(E.id===it.id){FIELDS.forEach(k=>{if(n[k]&&(!inp(k).value||(it.force&&c.todo)))inp(k).value=n[k]});$('#two').hidden=!n.two;$('#pvRaw').textContent=p.raw;$('#pvRawW').hidden=!p.raw;dupCheck();if(it.turn&&E.page)showPic(n);if(it.force)toast('辨識好了，請核對')}}}catch(e){console.error(e)}
     if(!it.force)ocrDone++;work()}
   ocring=false;ocrId=null;work();if(newIds.size)setTimeout(()=>{const n=[...newIds].filter(id=>DUP.has(id)).length;newIds.clear();if(n)toast(`這次有 ${n} 張可能建檔過了，點「可能重複」看`)},500)}
 
 const SUR='王李張陳劉楊黃趙吳周徐孫馬朱胡郭何高林羅鄭梁謝宋唐許韓馮鄧曹彭曾蕭田董袁潘蔣蔡余杜葉程蘇魏呂丁任沈姚盧姜崔鍾鐘譚陸汪范金石廖賈夏韋付方白鄒孟熊秦邱江尹薛閻段雷侯龍史陶黎賀顧毛郝龔邵萬錢嚴覃武戴莫孔向湯溫康施游詹洪簡紀柯翁藍童連古阮涂凌卓辛管柳巫鮑伍倪尤歐駱符甘';
 const TIT=/(董事長|副董事長|執行長|營運長|財務長|技術長|行銷長|總經理|副總經理|總裁|副總裁|副總|協理|經理|襄理|副理|處長|副處長|組長|課長|科長|主任|專員|專案|總監|特助|特別助理|工程師|設計師|業務|秘書長|秘書|理事長|會長|負責人|創辦人|顧問|代表|助理|主管|店長|廠長)/;
-const TITE=/\b(CEO|CFO|COO|CTO|CMO|president|chairman|chairwoman|director|manager|founder|owner|partner|engineer|sales|specialist|supervisor|executive|assistant|representative|consultant|designer|coordinator|secretary|buyer|head of|VP|müdürü?|uzmanı?|genel)\b/i;
-const COM=/(股份有限公司|有限公司|公司|企業社|工業社|商行|協會|公會|基金會|中心|集團|實業|大學)/;
-const COME=/\b(co\.?,? ?ltd|ltd|inc|corp|corporation|company|gmbh|llc|limited|enterprise|industr(y|ies|ial)|group|association|council|bv|b\.v|s\.a|s\.r\.l|a\.?ş|şti|tic|san)\b\.?/i;
+const TITE=/\b(CEO|CFO|COO|CTO|CMO|president|chairman|chairwoman|director|manager|officer|founder|owner|partner|engineer|sales|specialist|supervisor|executive|assistant|representative|consultant|designer|coordinator|secretary|buyer|head of|VP|müdürü?|uzmanı?|genel)\b/i;
+const COM=/(代表處|辦事處|大使館|領事館|總會|委員會$|股份有限公司|有限公司|公司|企業社|工業社|商行|協會|公會|基金會|中心|集團|實業|大學)/;
+const COME=/\b(co\.?,? ?ltd|ltd|inc|corp|corporation|company|gmbh|llc|limited|chamber|council|institute|foundation|university|embassy|representative office|enterprise|industr(y|ies|ial)|group|association|council|bv|b\.v|s\.a|s\.r\.l|a\.?ş|şti|tic|san)\b\.?/i;
 const ADR=/(\d+\s*號|[縣市].{1,4}[區鄉鎮市]|[路街段巷弄].*\d|\b(road|rd|street|st|ave|avenue|sec|floor|fl|no|dist|district|city|taiwan|cad|sok|mah)\b[.,\s])/i;
-function parseCard(t){
+function parseCard(t,hs){
   let raw=String(t||'').normalize('NFKC').replace(/([\u4e00-\u9fff])[ \t]+(?=[\u4e00-\u9fff])/g,'$1').replace(/[ \t]+/g,' ');
   let L=raw.split('\n').map(s=>s.replace(/^[^\w\u00c0-\u024f\u4e00-\u9fff+(]+/,'').trim()).filter(s=>s.length>1);raw=L.join('\n');
-  const o={raw},used=new Set(),notes=[],use=(k,i,v)=>{v=(v||'').trim();if(!v)return;if(!o[k])o[k]=v;if(i>=0)used.add(i)},each=f=>L.forEach((s,i)=>{if(!used.has(i))f(s,i)});
+  const notes=[];   // 統編先抽出來；信箱、網址跟電話同一行時拆成兩行
+  L=L.flatMap(s=>{s=s.replace(/[“”"|]+/g,' ').replace(/(?:統一編號|統\s*編|Tax\s*ID|VAT(?:\s*No)?)\s*[.:：]?\s*(\d{8,11})/ig,(_,n)=>{notes.push('統編 '+n);return' '}).trim();
+    const m=s.match(/(?:e-?mail|mail|web|網址|信箱)?\s*[.:：]?\s*([\w.+-]+\s?@\s?[\w-]+(\.[\w-]+)+|www\.[\w-]+(\.[\w-]+)+)/i);if(m){const x=(s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)).trim();if((x.match(/\d/g)||[]).length>=8)return[m[1],x]}return[s]}).filter(s=>s.length>1);
+  const o={raw},used=new Set(),use=(k,i,v)=>{v=(v||'').trim();if(!v)return;if(!o[k])o[k]=v;if(i>=0)used.add(i)},each=f=>L.forEach((s,i)=>{if(!used.has(i))f(s,i)});
   const isTit=s=>TIT.test(s)||TITE.test(s)||/\b(dept|department|division|vice|senior|chief|officer|leader|export|marketing|purchasing)\b/i.test(s);
-  each((s,i)=>{const x=s.replace(/\s*([@＠])\s*/g,'@').replace(/\s*\.\s*(?=(com|net|org|tw|tr|cn|jp|eu|de|co|gov|edu)\b)/gi,'.'),m=x.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/);if(m){if(o.email)notes.push(m[0].toLowerCase());use('email',i,m[0].toLowerCase())}});
+  each((s,i)=>{const x=s.replace(/(^|\s)(?:E-?)?(?:MAIL|mail)(?=[a-z0-9][\w.+-]*\s*@)/,(q,a)=>/MAIL|E-?mail/.test(q)?a:q).replace(/\s*([@＠])\s*/g,'@').replace(/\s*\.\s*(?=(com|net|org|tw|tr|cn|jp|eu|de|co|gov|edu)\b)/gi,'.'),m=x.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/);if(m){if(o.email)notes.push(m[0].toLowerCase());use('email',i,m[0].toLowerCase())}});
   each((s,i)=>{const m=s.replace(/\s*\.\s*/g,'.').match(/(https?:\/\/)?(www\.[\w-]+(\.[\w-]+)+|[\w-]+\.(com|net|org)(\.\w{2})?)(\/\S*)?/i);if(m)use('web',i,m[0].toLowerCase())});
   each((s,i)=>{const re=/([A-Za-z\u4e00-\u9fff.]{0,10})\s*[:：.]?\s*(\+?\(?\d[\d\s().\-–]{6,}\d(?:\s*(?:#|ext\.?|分機)\s*\d+)?)/gi;let m,hit=false;
     if(ADR.test(s)&&!/(tel|電話|手機|mobile|cell|fax|傳真)/i.test(s))return;
@@ -699,7 +780,9 @@ function parseCard(t){
       if(/fax|傳真|^f\.?$/.test(lb)){notes.push('傳真 '+n);continue}if(/統|編|vat|tax/.test(lb)){notes.push('統編 '+n);continue}
       const k=/mob|cell|gsm|手機|行動|^m\.?$/.test(lb)||/^(8860?9|09)\d{8}$/.test(d)?'mobile':'phone';if(o[k])notes.push((k==='mobile'?'手機 ':'電話 ')+n);use(k,i,n)}
     if(hit)used.add(i)});
-  each((s,i)=>{if(ADR.test(s+' ')&&s.length>7&&!COM.test(s)&&!COME.test(s)){const v=s.replace(/^(地址|Address|Add)[.:： ]*/i,'');if(o.addr&&hasZh(o.addr)!==hasZh(v)){o.addr+='／'+v;used.add(i)}else use('addr',i,v)}});
+  each((s,i)=>{if(ADR.test(s+' ')&&s.length>7&&(hasZh(s)||/\d/.test(s))&&!COM.test(s)&&!COME.test(s)){const v=s.replace(/^(地址|Address|Add)[.:： ]*/i,'');if(o.addr&&hasZh(o.addr)!==hasZh(v)){o.addr+='／'+v;used.add(i)}else use('addr',i,v)}});
+  // 英文名和職稱連在一起：Irene Chou Committee Officer
+  each((s,i)=>{if(o.ne||hasZh(s)||COME.test(s))return;const m=s.match(/^([A-Z\u00c0-\u024f][\w'\u00c0-\u024f-]+ [A-Z\u00c0-\u024f][\w'\u00c0-\u024f-]+) +([A-Z].+)$/);if(m&&TITE.test(m[2])&&!isTit(m[1])){use('ne',i,m[1]);use('te',i,m[2])}});
   // 公司：中文、英文各自找；同一行中英並列就拆開
   each((s,i)=>{if(COM.test(s)&&!TIT.test(s.replace(COM,''))){const[z,e]=zhEn(s);if(o.cz)return;use('cz',i,z);if(e)use('ce',i,e)}});
   each((s,i)=>{if(!hasZh(s)&&!o.ce&&(COME.test(s)||/\bA\.? ?[SŞ]\.?$/i.test(s))&&!TITE.test(s))use('ce',i,s)});
@@ -709,16 +792,21 @@ function parseCard(t){
       if(!nz){const m=s.match(/^([\u4e00-\u9fff]+)\s+([\u4e00-\u9fff]{2,4})(?:\s|$)/);if(m&&TIT.test(m[1])&&SUR.includes(m[2][0])){nz=m[2];rest=m[1]}}}
     else if(h.length>=2&&h.length<=4&&SUR.includes(h[0])&&!COM.test(h)&&!/[部處組課室]$/.test(h)){nz=h;rest=rest0}
     if(!nz)return;use('nz',i,nz);rest=rest.replace(/^[^\w\u00c0-\u024f\u4e00-\u9fff]+/,'').trim();if(!rest)return;const[z,e]=zhEn(rest);if(z&&isTit(z))use('tz',i,z);if(e){if(TITE.test(e))use('te',i,e);else if(/^[A-Za-z][A-Za-z .,'-]{2,30}$/.test(e))use('ne',i,e)}});
+  // 姓氏表沒有的名字：看 2～4 個字、字最大的那一行
+  if(!o.nz&&hs){let b=null;each((s,i)=>{const z=s.replace(/\s/g,'');if(/^[\u3400-\u9fff]{2,4}$/.test(z)&&!COM.test(z)&&!TIT.test(z)&&!/[部處組課室科]$|公司|活動|公關|行銷|設計|服務|電話|傳真|手機|地址|分機|統編/.test(z)){const h=hs.get(s)||0;if(!b||h>b.h)b={z,i,h}}});const med=[...hs.values()].sort((x,y)=>x-y)[hs.size>>1]||0;if(b&&b.h>med*1.15)use('nz',b.i,b.z)}
   each((s,i)=>{if(s.length<60&&TIT.test(s)){const[z,e]=zhEn(s);if(!o.tz){use('tz',i,z);if(e&&isTit(e))use('te',i,e)}}});
   const NM=/^[A-Z\u00c0-\u024f][\w\u00c0-\u024f.'-]*,?( [A-Z\u00c0-\u024f][\w\u00c0-\u024f.'-]*){1,3}$/;
   // 英文名後面接職稱：David Wang / Sales Manager
   each((s,i)=>{if(o.ne||hasZh(s))return;const m=s.match(/^(.+?)\s*[,/|]\s*(.+)$/);if(m&&NM.test(m[1])&&TITE.test(m[2])&&!TITE.test(m[1])){use('ne',i,m[1]);use('te',i,m[2])}});
   each((s,i)=>{if(!hasZh(s)&&s.length<60&&!o.te&&TITE.test(s))use('te',i,s)});
+  o.two=new Set((raw.replace(/\s*@\s*/g,'@').match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[]).map(x=>x.toLowerCase().split('@')[1])).size>1?1:0;
   const mail=(o.email||'').split('@')[0].replace(/[^a-z]/g,''),dom=((o.email||'').split('@')[1]||'').split('.')[0],cand=[];
-  each((s,i)=>{if(o.ne||hasZh(s)||!NM.test(s)||COME.test(s)||isTit(s))return;const ws=norm(s).split(/[^a-z\u00c0-\u024f]+/).filter(x=>x.length>1).map(x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i'));cand.push({s,i,q:ws.filter(x=>mail.includes(x)).length*2-(dom.length>3&&ws.some(x=>dom.includes(x)&&x.length>3)?1:0)})});
+  each((s,i)=>{if(o.ne||hasZh(s)||!NM.test(s)||COME.test(s)||isTit(s)||/\b(from|to|the|and|of|for|with|your|our|we|vision|future|better|innovation|quality|solution|technology)\b/i.test(s))return;const ws=norm(s).split(/[^a-z\u00c0-\u024f]+/).filter(x=>x.length>1).map(x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i'));cand.push({s,i,q:ws.filter(x=>mail.includes(x)).length*2-(dom.length>3&&ws.some(x=>dom.includes(x)&&x.length>3)?1:0)})});
   cand.sort((a,b)=>b.q-a.q||a.i-b.i);if(cand[0])use('ne',cand[0].i,cand[0].s);
+  // 名片上找不到英文名，但信箱像 hank_liu@ 這樣，就先照信箱填
+  if(!o.ne){const m=(o.email||'').match(/^([a-z]{2,})[._]([a-z]{2,})@/);if(m)o.ne=[m[1],m[2]].map(x=>x[0].toUpperCase()+x.slice(1)).join(' ')}
   // 還沒用到、看起來是真的字的，放備註（部門、品牌、標語…）
-  each(s=>{const z=(s.match(/[\u4e00-\u9fff]/g)||[]).length,w=(s.match(/[A-Za-z\u00c0-\u024f]{4,}/g)||[]).join('').length;if((z>=3&&z>=s.replace(/\s/g,'').length*.6)||w>=s.replace(/\s/g,'').length*.75&&w>=5)notes.push(s)});
+  each(s=>{const z=(s.match(/[\u4e00-\u9fff]/g)||[]).length,w=(s.match(/[A-Za-z\u00c0-\u024f]{4,}/g)||[]).join('').length;if((z>=3&&z>=s.replace(/\s/g,'').length*.6)||w>=s.replace(/\s/g,'').length*.75&&(w>=8||/[A-Za-z]{3,} +[A-Za-z]{3,}/.test(s)))notes.push(s)});
   if(o.tz)o.tz=o.tz.replace(/^[^\u4e00-\u9fff]+/,'');
   if(notes.length)o.note=[...new Set(notes)].join('；').slice(0,250);
   return o}
