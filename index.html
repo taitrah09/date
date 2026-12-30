@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f7a5a">
 <meta name="robots" content="noindex">
-<title>名片收集台 V11</title>
+<title>名片收集台 V13</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
@@ -122,6 +122,11 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 .zs{flex:1;overflow:auto;padding:0 10px 20px}.zw{position:relative;width:min(100%,1300px);margin:0 auto;line-height:0}.zw img{width:100%}
 .zf{position:absolute;border:2px solid #60a5fa;background:transparent;padding:0;border-radius:3px}.zf.me{border:4px solid var(--y)}
 .zf b{position:absolute;left:0;top:0;background:#1d4ed8;color:#fff;font-size:13px;line-height:22px;padding:0 7px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zf.me b{background:var(--y);color:var(--ink)}
+.cam video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}.cam.flash video{opacity:.25}
+.cmN{color:#fff;font-size:15px;line-height:1.7;text-align:center;padding:10px 14px;flex:none}.cmN .btn{margin:8px 0 4px}
+.cmP{display:flex;gap:6px;overflow-x:auto;padding:0 12px;flex:none}.cmP .pg{pointer-events:none;border-color:#475569}
+.cmB{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:12px;padding-bottom:max(14px,env(safe-area-inset-bottom));flex:none}
+.cmB #cmS{grid-column:2;width:70px;height:70px;border-radius:50%;border:5px solid #94a3b8;background:#fff;touch-action:manipulation}.cmB #cmS:active{background:#cbd5e1}.cmB #cmS:disabled{opacity:.3}.cmB #cmD{justify-self:end}
 .cap{background:#fff;border-bottom:1px solid var(--line);padding:9px 14px;font-size:14px;color:var(--mut)}.cap>div{max-width:1212px;margin:0 auto}
 .cap .r{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.cap b{color:var(--ink)}
 .cbar{height:8px;border-radius:5px;background:#e5e7eb;overflow:hidden;margin-top:6px!important}.cbar i{display:block;height:100%;width:0;background:var(--g)}
@@ -131,7 +136,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 </style>
 </head>
 <body>
-<header><h1>名片收集台</h1><span class="ver">V11</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="wXls" title="Excel、CSV 或備份檔">⬆ 匯入</button><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
+<header><h1>名片收集台</h1><span class="ver">V13</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="wXls" title="Excel、CSV 或備份檔">⬆ 匯入</button><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
 <div class="cap" id="cap"><div class="r"><span id="capA">總容量：讀取中…</span><span id="capB"></span></div><div class="cbar"><i id="capI"></i></div></div>
 
 <main>
@@ -159,11 +164,11 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 <div class="modal" id="mAdd"><div class="box"><h3>新增名片<button class="x" data-close aria-label="關閉">✕</button></h3>
   <div class="way" style="margin-top:0">
     <button id="wFile">🖨 掃描檔<small>JPG、PNG、PDF 都可以，一次選很多個；一頁放好幾張名片也會自動分開。建議掃 300 dpi</small></button>
-    <button id="wCam">📷 拍照<small>拍完可以裁切、轉正，再接著拍下一張</small></button>
+    <button id="wCam">📷 拍照<small>可以連拍很多張；一張照片放兩、三張名片也會自動分開。放在深色桌面上最準</small></button>
     <button id="wHand">⌨ 自己打</button>
   </div>
   <p>上傳後會先放在「還沒分類」，貼上標籤才會離開。</p>
-  <input type="file" id="fImg" accept="image/*,application/pdf,.pdf" multiple hidden><input type="file" id="fCam" accept="image/*" capture="environment" hidden><input type="file" id="fXls" accept=".xlsx,.xls,.csv,.json" hidden>
+  <input type="file" id="fImg" accept="image/*,application/pdf,.pdf" multiple hidden><input type="file" id="fXls" accept=".xlsx,.xls,.csv,.json" hidden>
 </div></div>
 
 <!-- 編輯／核對 -->
@@ -207,6 +212,10 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
   <div class="pgs" id="crP"></div><div class="cropWrap" id="crW"></div><div class="cbs" id="crA"></div><div class="cbs" id="crB"></div></div></div>
 <div class="zoom" id="zoom"><div class="zbar"><span id="zT"></span><button class="btn sm" id="zRe">重新框這張</button><button class="btn ghost sm" id="zX">✕ 關閉</button></div><div class="zs"><div class="zw" id="zW"></div></div></div>
 
+<!-- 連拍 -->
+<div class="zoom cam" id="cam"><div class="zbar"><span>一直按就能連拍，拍完按「完成」</span><button class="btn ghost sm" id="cmX">取消</button></div><video id="cmV" playsinline muted autoplay></video>
+  <div class="cmN" id="cmN" role="status"></div><div class="cmP" id="cmP"></div><div class="cmB"><button id="cmS" aria-label="拍照"></button><button class="btn" id="cmD">完成</button></div></div>
+
 <!-- 密碼 -->
 <div class="lock" id="lock"><div class="box"><h3 id="lkT">名片收集台</h3><p id="lkP">連線中…</p>
   <form id="lkF" hidden><input type="password" id="lk1" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="四位數密碼" style="text-align:center;font-size:28px;letter-spacing:14px;padding:12px"></form></div></div>
@@ -214,7 +223,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 
 <script>
 /* ===================== 設定 ===================== */
-const VERSION='V11';
+const VERSION='V13';
 document.title='名片收集台 '+VERSION; document.querySelector('.ver').textContent=VERSION;
 const FIREBASE_CONFIG={databaseURL:"https://taitradate-default-rtdb.asia-southeast1.firebasedatabase.app"};
 const PW_BOX='jY+5e82dvfASikkb9pFGVLyjQRkrVso5MoCpFELFiHMziKGFvklflaqqY2/IPwrB49asAOzuDmz7BhFR6AUGbfAEZ84ooMup';   // 名片的鑰匙，用進門密碼鎖起來；要換密碼請找 Claude 重新產生這一串
@@ -305,7 +314,7 @@ function start(){
   const denied=e=>{console.error(e);setConn('bad','無讀取權限');toast('資料庫不給讀，請檢查 Firebase 規則')};
   ref('info').on('child_added',got,denied);ref('info').on('child_changed',got,denied);
   ref('info').on('child_removed',s=>{C.delete(s.key);S.sel.delete(s.key);changed()},denied);
-  ref('info').once('value').then(async()=>{await Promise.all(pend);ready=true;changed();purge();setInterval(purge,3600000);if(bad)toast(`有 ${bad} 張打不開（不是用這個密碼存的）`)}).catch(denied);
+  ref('info').once('value').then(async()=>{await Promise.all(pend);ready=true;changed();purge();setInterval(purge,3600000);setTimeout(rescue,4000);setInterval(rescue,30000);if(bad)toast(`有 ${bad} 張打不開（不是用這個密碼存的）`)}).catch(denied);
   const bk=s=>dec(s.val().e).then(u=>{const o=JSON.parse(td.decode(u));B.set(s.key,o);changed()}).catch(console.error);
   ref('book').on('child_added',bk,denied);ref('book').on('child_changed',bk,denied);ref('book').on('child_removed',s=>{B.delete(s.key);changed()},denied);
   ref('stats').on('value',s=>{S.st=s.val()||{};foot()});
@@ -536,7 +545,7 @@ async function edit(id){
   ['cz','nz'].forEach(k=>inp(k).classList.toggle('eye',!!(c.todo&&c.img&&c.low)));$('#eyeN').hidden=!(c.todo&&c.img&&c.low);$('#two').hidden=!c.two;
   edP.shut();edP.draw();dupCheck();open_('#mEd');$('#mEd').scrollTop=0;
   if(c.img){try{const b=await pageBlob(pgOf(c));if(E.id!==id)return;E.page=b;Z.reset();await showPic(c);
-    if(c.todo&&!c.ocr&&ocrId!==id&&!OQ.some(x=>x.id===id))reOcr()}catch(e){console.error(e);toast('照片讀不到')}}
+    if(c.todo&&!c.ocr&&!ocrIds.has(id)&&!OQ.some(x=>x.id===id))reOcr()}catch(e){console.error(e);toast('照片讀不到')}}
   else if(!id)inp('cz').focus();
 }
 const PB=new Map();   // 最近看過的原始頁，同一頁的名片不用重複下載
@@ -608,7 +617,7 @@ function draw(src,max,rot=0,cr){const W=src.videoWidth||src.naturalWidth||src.wi
   const k=Math.min(1,max/Math.max(c.w,c.h)),w=Math.round(c.w*k),h=Math.round(c.h*k),v=document.createElement('canvas');v.width=rot?h:w;v.height=rot?w:h;
   const x=v.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,v.width,v.height);if(rot){x.translate(h,0);x.rotate(Math.PI/2)}x.drawImage(src,c.x,c.y,c.w,c.h,0,0,w,h);return v}
 const jpg=async(im,max)=>{const s=draw(im,max),t=y=>new Promise(r=>s.toBlob(r,y,IMG_Q));let b=await t('image/webp');if(!b||b.type!=='image/webp')b=await t('image/jpeg');return new Uint8Array(await b.arrayBuffer())};
-const newIds=new Set(),UQ=[];let upping=false,OQ=[],ocring=false,ocrDone=0,ocrAll=0,seq=0,ocrId=null;
+const newIds=new Set(),UQ=[];let upping=false,OQ=[],ocring=0,ocrDone=0,ocrAll=0,ocrT=0,seq=0;const ocrIds=new Set();
 // 先把整頁照片和名片存上雲端（標「待核對」），再慢慢辨識；中途關掉也不會丟
 function addPage(p,m){UQ.push({p,m});ocrAll+=p.fs.length;work();return pump()}
 async function pump(){if(upping)return;upping=true;
@@ -617,9 +626,10 @@ async function pump(){if(upping)return;upping=true;
       await putMany(cs,{[pg]:j});keepPage(pg,j);UQ.shift();cs.forEach(c=>newIds.add(c.id));cs.forEach(c=>OQ.push({id:c.id,src:it.p.src,fr:c.fr,rt:0}));runOcr()}
     catch(e){console.error(e);upping=false;work('上傳不上去，5 秒後再試…');setTimeout(pump,5000);return}work()}
   upping=false;work()}
-function work(t){const n=UQ.length,m=ocrAll-ocrDone;$('#work').hidden=!t&&!n&&m<=0;$('#work').textContent=t||(n?`照片上傳中，還有 ${n} 頁（先別關網頁）`:`文字辨識中 ${Math.min(ocrDone+1,ocrAll)}/${ocrAll}`);
-  if(!n&&m<=0){ocrAll=ocrDone=0}}
-addEventListener('beforeunload',e=>{if(UQ.length||OQ.length||ocring){e.preventDefault();e.returnValue=''}});
+const left=m=>{if(ocrDone<2||!ocrT)return'';const s=(Date.now()-ocrT)/ocrDone*m/1000;return s<60?'，不到 1 分鐘':`，大約還要 ${Math.ceil(s/60)} 分鐘`};
+function work(t){const n=UQ.length,m=ocrAll-ocrDone;$('#work').hidden=!t&&!n&&m<=0;$('#work').textContent=t||(n?`照片上傳中，還有 ${n} 頁（先別關網頁）`:`文字辨識中 ${Math.min(ocrDone+1,ocrAll)}/${ocrAll}${left(m)}。照片都存好了，關掉也不會丟`);
+  if(!n&&m<=0){ocrAll=ocrDone=ocrT=0}}
+addEventListener('beforeunload',e=>{if(UQ.length){e.preventDefault();e.returnValue=''}});
 function pick(accept,cam,cb){const f=document.createElement('input');f.type='file';f.accept=accept;f.multiple=!cam;if(cam)f.capture='environment';f.hidden=true;f.onchange=()=>{const a=[...f.files];f.remove();if(a.length)cb(a)};document.body.appendChild(f);f.click()}
 async function dpi(f){try{const u=new Uint8Array(await f.slice(0,4096).arrayBuffer()),n=(i,k)=>{let v=0;while(k--)v=v*256+u[i++];return v};let d=0;
   if(u[0]===0xFF&&u[6]===0x4A&&u[7]===0x46)d=u[13]===1?n(14,2):u[13]===2?n(14,2)*2.54:0;
@@ -643,7 +653,13 @@ function detect(im,cam,real){const s=draw(im,700),W=s.width,H=s.height,d=s.getCo
       while(st.length){const q=st.pop(),x=q%W,y=(q-x)/W;b.c++;if(x<b.x0)b.x0=x;if(x>b.x1)b.x1=x;if(y<b.y0)b.y0=y;if(y>b.y1)b.y1=y;
         for(let v=Math.max(0,y-gap);v<=Math.min(H-1,y+gap);v++)for(let u=Math.max(0,x-gap);u<=Math.min(W-1,x+gap);u++){const j=v*W+u;if(on[j]&&!lab[j]){lab[j]=n;st.push(j)}}}out.push(b)}return{lab,out}};
   // A. 長方形：四個邊都要碰得到
-  let A=[];for(const th of[10,22,40,65]){const on=new Uint8Array(W*H);for(let i=0;i<on.length;i++)on[i]=df[i]>th?1:0;const{lab,out}=comps(on,1),ok=[];
+  // 照片：名片可以歪歪的，用「斜的長方形」去比；每種深淺都試，找到的合在一起
+  const photo=cam||Math.min(...bg)<=225;let A=[];if(photo){const K=[];for(const th of[10,22,40,65,95]){const on=new Uint8Array(W*H);for(let i=0;i<on.length;i++)on[i]=df[i]>th?1:0;const{lab,out}=comps(on,1);
+      for(const b of out){if((b.x1-b.x0)*(b.y1-b.y0)<W*H*.015)continue;const P=[];let fill=0;for(let y=b.y0;y<=b.y1;y++){let l=b.x0,r=b.x1;while(l<=r&&lab[y*W+l]!==b.n)l++;while(r>l&&lab[y*W+r]!==b.n)r--;if(l>r)continue;fill+=r-l+1;P.push([l,y],[r+1,y],[l,y+1],[r+1,y+1])}
+        const m=minRect(P);if(!m)continue;const a=m.w*m.h,q=Math.max(m.w/m.h,m.h/m.w);if(a>W*H*.015&&a<W*H*.9&&q>1.25&&q<2.3&&fill/a>.86)K.push({...b,a,m,s:a*(fill/a)**6})}}
+    const inn=(p,q)=>{const x=p.m.cx-q.m.cx,y=p.m.cy-q.m.cy,c=Math.cos(q.m.t),s=Math.sin(q.m.t);return Math.abs(x*c+y*s)<q.m.w/2&&Math.abs(y*c-x*s)<q.m.h/2},pickK=l=>{const o=[];[...l].sort((x,y)=>y.s-x.s).forEach(k=>{if(!o.some(z=>inn(k,z)||inn(z,k)))o.push(k)});return o};
+    A=pickK(K.filter(k=>{const c=pickK(K.filter(z=>z.a<k.a*.6&&inn(z,k)));return!(c.length>1&&c.reduce((v,z)=>v+z.a,0)>k.a*.6)}));const big=Math.max(0,...A.map(k=>k.a));A=A.filter(k=>k.a>big*.3)}   // 太小的多半是手機、便條上的方塊
+  else for(const th of[10,22,40,65]){const on=new Uint8Array(W*H);for(let i=0;i<on.length;i++)on[i]=df[i]>th?1:0;const{lab,out}=comps(on,1),ok=[];
     for(const b of out){const w=b.x1-b.x0+1,h=b.y1-b.y0+1,q=Math.max(w/h,h/w),ar=w*h/(W*H);if(ar<.02||ar>.8||q<1.25||q>2.3)continue;
       const tx=Math.max(3,w*.09),ty=Math.max(3,h*.13);let l=0,r=0,t=0,bo=0;
       for(let y=b.y0;y<=b.y1;y++){for(let x=b.x0;x<b.x0+tx;x++)if(lab[y*W+x]===b.n){l++;break}for(let x=b.x1;x>b.x1-tx;x--)if(lab[y*W+x]===b.n){r++;break}}
@@ -670,7 +686,7 @@ function crop(list,o={}){return new Promise(ok=>{
   const P=[],W=$('#crW');let n=0,k=0,url='',g=null;
   const btn=(t,c,fn,off)=>{const b=document.createElement('button');b.className='btn '+c;b.textContent=t;b.disabled=!!off;b.onclick=fn;return b};
   const thumb=i=>draw(i,130).toDataURL('image/jpeg',.7),total=()=>P.reduce((a,p)=>a+p.fs.length,0),area=f=>(f.r-f.l)*(f.b-f.t);
-  async function add(l){const first=P.length;for(const x of l){const i=await toImg(x.src);let fs=x.fs||detect(i,o.cam,x.mm);if(o.one)fs=[fs.reduce((a,b)=>area(b)>area(a)?b:a)];P.push({...x,fs,th:thumb(i)})}await show(first)}
+  async function add(l){const first=P.length;for(const x of l){const i=x.fs&&x.th?null:await toImg(x.src);let fs=x.fs||detect(i,o.cam,x.mm);if(o.one)fs=[fs.reduce((a,b)=>area(b)>area(a)?b:a)];P.push({...x,fs,th:x.th||thumb(i)})}await show(first)}
   function boxes(){W.querySelectorAll('.cropFrame').forEach(e=>e.remove());P[n].fs.forEach((f,i)=>{const e=document.createElement('div');e.className='cropFrame'+(i===k?' on':'');e.innerHTML=`<i></i><i></i><i></i><i></i>${P[n].fs.length>1?`<b>${i+1}</b>`:''}`;e.style.cssText=`left:${f.l*100}%;top:${f.t*100}%;right:${(1-f.r)*100}%;bottom:${(1-f.b)*100}%`;W.append(e)})}
   function bar(){const p=P[n],m=p.fs.length;$('#crT').textContent=o.one?'重新框這張名片':P.length>1?`第 ${n+1} 頁（共 ${P.length} 頁）`:'確認名片範圍';
     $('#crH').textContent=o.one?'拉黃框的邊或角，只留下名片。':m>1?`這頁自動找到 ${m} 張。點一個框，再拉邊或角調整。`:'拉黃框的邊或角，只留下名片。';
@@ -679,7 +695,7 @@ function crop(list,o={}){return new Promise(ok=>{
       btn('＋ 加一個框','ghost sm',()=>{const f=p.fs[k]||{l:.1,t:.1,r:.6,b:.35},w=Math.min(.6,f.r-f.l),h=Math.min(.4,f.b-f.t);p.fs.push({l:.5-w/2,t:.5-h/2,r:.5+w/2,b:.5+h/2});k=p.fs.length-1;boxes();bar()}),
       btn(m>1?`✕ 不要第 ${k+1} 框`:'✕ 這頁不要','del sm',()=>{if(m>1){p.fs.splice(k,1);k=0;boxes();bar()}else{P.splice(n,1);P.length?show(Math.min(n,P.length-1)):end(null)}})]));
     const t=total();$('#crB').replaceChildren(btn('取消','ghost',()=>{if(o.one||t<2||confirm('這些都不上傳了？'))end(null)}),
-      ...(o.one?[btn('完成','',()=>end(P))]:[...(n===P.length-1?(o.cam?[btn('📷 再拍一張','ghost',()=>pick('image/*',true,async a=>add(await pages(a))))]:[]):[btn('下一頁','ghost',()=>show(n+1))]),btn(t>1?`全部上傳（${t} 張）`:'上傳','',()=>end(P))]))}
+      ...(o.one?[btn('完成','',()=>end(P))]:[...(n===P.length-1?(o.cam?[btn('📷 再拍','ghost',guard(async()=>{const a=await shoot();if(a.length)await add(a)}))]:[]):[btn('下一頁','ghost',()=>show(n+1))]),btn(t>1?`全部上傳（${t} 張）`:'上傳','',()=>end(P))]))}
   async function show(i){n=i;k=0;const p=P[i];await toImg(p.src);if(P[n]!==p)return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(p.src);const im=new Image();im.src=url;im.alt='';W.replaceChildren(im);boxes();bar()}
   const hit=(f,q,x,y)=>{const H=Math.min(26,(f.r-f.l)*q.width/3,(f.b-f.t)*q.height/3),h2=Math.max(H,12),L=f.l*q.width,T=f.t*q.height,R=f.r*q.width,B=f.b*q.height;if(x<L-h2||x>R+h2||y<T-h2||y>B+h2)return null;
     const ex=Math.abs(x-L)<h2?'l':Math.abs(x-R)<h2?'r':'',ey=Math.abs(y-T)<h2?'t':Math.abs(y-B)<h2?'b':'';return{ex,ey}};
@@ -692,8 +708,24 @@ function crop(list,o={}){return new Promise(ok=>{
   W.onpointerup=W.onpointercancel=()=>{g=null};
   function end(v){close_('#mCrop');if(url)URL.revokeObjectURL(url);W.replaceChildren();ok(v)}
   open_('#mCrop');add(list).catch(e=>{console.error(e);toast('照片讀不到');end(null)})})}
-const takeFiles=guard(async(files,cam)=>{close_('#mAdd');const p=await pages(files);if(!p.length)return;const r=await crop(p,{cam});if(!r)return;
-  S.view='front';S.tags.clear();$('#q').value='';for(const x of r)await addPage(x,{src:cam?'cam':'scan',...(cam?{}:{fn:x.name})})});
+/* 連拍：畫面不關，按一下拍一張；相機打不開就改用手機內建相機。回傳拍到的照片，取消回傳 [] */
+function shoot(){return new Promise(ok=>{const V=$('#cmV'),got=[];let st=null,busy=0,over=false,no=0;
+  const say=t=>$('#cmN').textContent=t,cards=()=>got.reduce((a,p)=>a+p.fs.length,0);
+  const bar=()=>{$('#cmP').replaceChildren(...got.map(p=>{const b=document.createElement('span');b.className='pg';b.style.backgroundImage=`url(${p.th})`;b.innerHTML=`<b>${p.fs.length} 張</b>`;return b}));$('#cmP').scrollLeft=1e6;$('#cmD').disabled=!got.length||busy>0;$('#cmD').textContent=got.length?`完成（${cards()} 張）`:'完成'};
+  const keep=(src,im)=>{const fs=detect(im,true,0);got.push({src,name:'',fs,th:draw(im,130).toDataURL('image/jpeg',.7)});say(`第 ${got.length} 次拍照：找到 ${fs.length} 張名片`)};
+  const stop=()=>{if(st)st.getTracks().forEach(t=>t.stop());st=null;V.srcObject=null};
+  const end=v=>{over=true;stop();document.removeEventListener('visibilitychange',back);close_('#cam');$('#cmP').replaceChildren();ok(v)};
+  const fail=()=>{stop();$('#cmS').disabled=true;const b=document.createElement('button');b.className='btn';b.textContent='📷 用手機內建相機拍';b.onclick=()=>pick('image/*',true,guard(async a=>{for(const p of await pages(a)){if(over)return;keep(p.src,await toImg(p.src))}bar();$('#cmN').append(document.createElement('br'),b)}));
+    $('#cmN').replaceChildren('網頁不能直接開相機（可能沒按「允許」）。可以改用這個，一張一張拍：',document.createElement('br'),b)};
+  const go=async()=>{const me=++no;$('#cmS').disabled=true;say('開啟相機中…');try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});
+      if(over||me!==no){s.getTracks().forEach(t=>t.stop());return}st=s;V.srcObject=s;await V.play();$('#cmS').disabled=false;say(got.length?'可以繼續拍':'一次拍一張或好幾張都可以，名片之間留一點空隙')}catch(e){if(over||me!==no)return;console.error(e);fail()}};
+  const back=()=>{if(!document.hidden&&st&&st.getTracks().some(t=>t.readyState==='ended')){stop();go()}};document.addEventListener('visibilitychange',back);   // 切去別的 App 再回來，相機重開
+  $('#cmS').onclick=guard(async()=>{if(!st||!V.videoWidth||busy>2)return;busy++;const c=draw(V,4096);bar();$('#cam').classList.add('flash');setTimeout(()=>$('#cam').classList.remove('flash'),110);
+    try{const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(!b)throw new Error('這張沒拍到，再按一次');if(!over)keep(b,c)}finally{c.width=0;busy--;if(!over)bar()}});
+  $('#cmD').onclick=()=>{if(got.length&&!busy)end(got)};$('#cmX').onclick=()=>{if(!got.length||confirm(`剛拍的 ${got.length} 張照片不要了？`))end([])};
+  bar();open_('#cam');go()})}
+const takeFiles=guard(async(files,cam)=>{close_('#mAdd');const p=cam?await shoot():await pages(files);if(!p.length)return;const r=await crop(p,{cam});if(!r)return;
+  S.view='front';S.tags.clear();$('#q').value='';await Promise.all(r.map(x=>addPage(x,{src:cam?'cam':'scan',...(cam?{}:{fn:x.name})})))});
 
 /* ===================== 辨識 ===================== */
 /* 主要引擎：PP-OCRv6（專門認中文，也認英文、土耳其文）。在自己電腦上跑，名片不會傳出去；第一次要下載約 35 MB，之後就留在這台裝置 */
@@ -710,15 +742,20 @@ onmessage=async e=>{const m=e.data;try{let o;if(m.t==='init')await ready(m);
   else{const r=await R.run({[R.inputNames[0]]:new ort.Tensor('float32',m.x,[1,3,48,m.w])}),q=r[R.outputNames[0]],T=q.dims[1],K=q.dims[2],d=q.data;let s='',l=0,c=0,n=0;
     for(let t=0;t<T;t++){let b=0,v=-1;for(let k=0,i=t*K;k<K;k++,i++)if(d[i]>v){v=d[i];b=k}if(b&&b!==l){s+=b-1<CH.length?CH[b-1]:' ';c+=v;n++}l=b}o={s,c:n?c/n:0}}
   postMessage({id:m.id,o})}catch(x){postMessage({id:m.id,err:String(x&&x.message||x)})}}`;
-let ppP=null,ppW=null,ppN=0,ppBad=0;const ppQ=new Map();
-const ppAsk=(m,tr)=>new Promise((r,j)=>{m.id=++ppN;ppQ.set(m.id,[r,j]);ppW.postMessage(m,tr||[])});
+/* 同時開幾個一起認：電腦最多 3 個，手機記憶體小，少開一點 */
+const TOUCH=/Android|iPhone|iPad/i.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),APPLE=TOUCH&&!/Android/i.test(navigator.userAgent);
+let LANE=APPLE?1:TOUCH?((navigator.deviceMemory||2)>=6?2:1):Math.max(1,Math.min(3,Math.floor((navigator.hardwareConcurrency||2)/2)));
+const PW=[];let ppN=0,ppBad=0,MB=null;const ppQ=new Map();
+const ppAsk=(w,m,tr)=>new Promise((r,j)=>{m.id=++ppN;ppQ.set(m.id,[r,j,w]);w.postMessage(m,tr||[])});
+const ppFail=(w,e)=>ppQ.forEach((q,id)=>{if(q[2]===w){ppQ.delete(id);q[1](e)}});
 async function getModel([u,sum],say){let c=null,b=null;try{c=await caches.open('cards-ocr');const h=await c.match(u);if(h)b=await h.arrayBuffer()}catch(e){}
   const good=async x=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',x))].map(v=>v.toString(16).padStart(2,'0')).join('')===sum;
   if(b&&await good(b))return b;const r=await fetch(u);if(!r.ok)throw new Error('下載失敗 '+r.status);const all=+r.headers.get('content-length')||0,rd=r.body.getReader(),a=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);n+=value.length;say(n)}
   b=await new Blob(a).arrayBuffer();if(!await good(b))throw new Error('辨識檔不完整');if(c)c.put(u,new Response(b.slice(0))).catch(()=>{});return b}
-function ppInit(){if(!ppP)ppP=(async()=>{const g=[0,0],say=i=>n=>{g[i]=n;work(`下載辨識元件 ${Math.min(99,Math.round((g[0]+g[1])/311640))}%（只有第一次要等）`)};const[det,rec]=await Promise.all([getModel(PP.det,say(0)),getModel(PP.rec,say(1))]);
-    ppW=new Worker(URL.createObjectURL(new Blob([PPW],{type:'text/javascript'})));ppW.onmessage=e=>{const q=ppQ.get(e.data.id);if(!q)return;ppQ.delete(e.data.id);e.data.err?q[1](new Error(e.data.err)):q[0](e.data.o)};ppW.onerror=e=>{ppQ.forEach(q=>q[1](new Error(e.message||'辨識元件錯誤')));ppQ.clear()};
-    await ppAsk({t:'init',ort:PP.ort,det,rec},[det,rec]);work()})().catch(e=>{ppP=null;if(ppW){ppW.terminate();ppW=null}throw e});return ppP}
+const models=()=>MB||(MB=(()=>{const g=[0,0],say=i=>n=>{g[i]=n;work(`下載辨識元件 ${Math.min(99,Math.round((g[0]+g[1])/311640))}%（只有第一次要等）`)};return Promise.all([getModel(PP.det,say(0)),getModel(PP.rec,say(1))])})().catch(e=>{MB=null;throw e}));
+function ppInit(i){const o=PW[i]||(PW[i]={p:null,w:null,ok:false});if(!o.p)o.p=(async()=>{const[det,rec]=(await models()).map(x=>x.slice(0)),w=o.w=new Worker(URL.createObjectURL(new Blob([PPW],{type:'text/javascript'})));
+    w.onmessage=e=>{const q=ppQ.get(e.data.id);if(!q)return;ppQ.delete(e.data.id);e.data.err?q[1](new Error(e.data.err)):q[0](e.data.o)};w.onerror=e=>{o.p=null;o.ok=false;w.terminate();ppFail(w,new Error(e.message||'辨識元件錯誤'))};
+    await ppAsk(w,{t:'init',ort:PP.ort,det,rec},[det,rec]);o.ok=true;if(PW.filter(x=>x&&x.ok).length>=LANE)MB=null;work();return w})().catch(e=>{o.p=null;o.ok=false;if(o.w){o.w.terminate();o.w=null}throw e});return o.p}
 const chw=(cv,w,h)=>{const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,n=w*h,x=new Float32Array(n*3);for(let i=0;i<n;i++){x[i]=d[i*4+2]/127.5-1;x[n+i]=d[i*4+1]/127.5-1;x[2*n+i]=d[i*4]/127.5-1}return x};
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';return[c,x]};
 // 一塊字的最小外框（可以是斜的）
@@ -726,22 +763,22 @@ function minRect(P){P.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-
   for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!l)continue;const u=[(b[0]-a[0])/l,(b[1]-a[1])/l];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of H){const x=p[0]*u[0]+p[1]*u[1],y=-p[0]*u[1]+p[1]*u[0];x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
     const w=x1-x0,h=y1-y0;if(!best||w*h<best.a){const cx=(x0+x1)/2,cy=(y0+y1)/2;best={a:w*h,cx:cx*u[0]-cy*u[1],cy:cx*u[1]+cy*u[0],w,h,t:Math.atan2(u[1],u[0])}}}
   if(!best)return null;while(best.t>Math.PI/4){best.t-=Math.PI/2;[best.w,best.h]=[best.h,best.w]}while(best.t<=-Math.PI/4){best.t+=Math.PI/2;[best.w,best.h]=[best.h,best.w]}return best}
-async function ppRead(im){await ppInit();
-  let k=Math.max(1,736/Math.min(im.width,im.height));k=Math.min(k,2200/Math.max(im.width,im.height));const w=Math.max(32,Math.round(im.width*k/32)*32),h=Math.max(32,Math.round(im.height*k/32)*32),[a,ax]=canvas(w,h);ax.drawImage(im,0,0,w,h);
-  const x=chw(a,w,h),m=await ppAsk({t:'det',x,w,h},[x.buffer]),on=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let i=0;i<w;i++)if(m[y*w+i]>.3)for(let v=0;v<2;v++)for(let u=0;u<2;u++)if(y+v<h&&i+u<w)on[(y+v)*w+i+u]=1;
+async function ppRead(im,i,max){const wk=await ppInit(i);
+  let k=Math.max(1,736/Math.min(im.width,im.height));k=Math.min(k,max/Math.max(im.width,im.height));const w=Math.max(32,Math.round(im.width*k/32)*32),h=Math.max(32,Math.round(im.height*k/32)*32),[a,ax]=canvas(w,h);ax.drawImage(im,0,0,w,h);
+  const x=chw(a,w,h),m=await ppAsk(wk,{t:'det',x,w,h},[x.buffer]),on=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let i=0;i<w;i++)if(m[y*w+i]>.3)for(let v=0;v<2;v++)for(let u=0;u<2;u++)if(y+v<h&&i+u<w)on[(y+v)*w+i+u]=1;
   const bx=[],st=[];for(let i=0;i<on.length;i++){if(on[i]!==1)continue;on[i]=2;st.push(i);const P=[];let sc=0,n=0;while(st.length){const q=st.pop(),X=q%w,Y=(q-X)/w;sc+=m[q];n++;let ed=0;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const A=X+u,B=Y+v;if(A<0||B<0||A>=w||B>=h){ed=1;continue}const j=B*w+A;if(!on[j])ed=1;else if(on[j]===1){on[j]=2;st.push(j)}}if(ed)P.push([X,Y])}
     if(n<12||sc/n<.5)continue;const b=minRect(P);if(!b||Math.min(b.w,b.h)<3)continue;const d=b.w*b.h*1.6/(2*(b.w+b.h));b.w+=2*d;b.h+=2*d;bx.push(b)}
   const sx=im.width/w,sy=im.height/h,L=[];
   for(const b of bx){const tall=b.h>b.w*1.5,bw=tall?b.h:b.w,bh=tall?b.w:b.h,W=Math.max(16,Math.min(2400,Math.round(48*bw/bh))),[c,cx]=canvas(W,48);cx.fillStyle='#fff';cx.fillRect(0,0,W,48);
-    cx.translate(W/2,24);cx.scale(W/bw,48/bh);cx.rotate(tall?Math.PI/2-b.t:-b.t);cx.translate(-b.cx,-b.cy);cx.scale(1/sx,1/sy);cx.drawImage(im,0,0);const y=chw(c,W,48),o=await ppAsk({t:'rec',x:y,w:W},[y.buffer]);
+    cx.translate(W/2,24);cx.scale(W/bw,48/bh);cx.rotate(tall?Math.PI/2-b.t:-b.t);cx.translate(-b.cx,-b.cy);cx.scale(1/sx,1/sy);cx.drawImage(im,0,0);const y=chw(c,W,48),o=await ppAsk(wk,{t:'rec',x:y,w:W},[y.buffer]);
     if(o.s.trim()&&o.c>.6)L.push({s:o.s.trim(),c:o.c,x:(b.cx-b.w/2)*sx,y:b.cy*sy,h:bh*sy,tall})}
   L.sort((p,q)=>p.y-q.y||p.x-q.x);const rows=[];for(const l of L){const g=rows.find(g=>Math.abs(g[0].y-l.y)<Math.min(g[0].h,l.h)*.4);g?g.push(l):rows.push([l])}rows.forEach(g=>g.sort((p,q)=>p.x-q.x));rows.forEach(g=>{for(let i=0;i+1<g.length;)if(/^[\u3400-\u9fff]{1,2}$/.test(g[i+1].s)&&/^[\u3400-\u9fff]{1,3}$/.test(g[i].s)&&(g[i].s+g[i+1].s).length<5&&(g[i].s.length===1||g[i+1].s.length===1)&&Math.abs(g[i].h-g[i+1].h)<g[i].h*.45){g[i].s+=g[i+1].s;g[i].c=Math.min(g[i].c,g[i+1].c);g.splice(i+1,1)}else i++});   // 「洪　惠　芬」這種拉開的名字接回來
   const F=rows.flat(),len=F.reduce((v,l)=>v+l.s.length,0);
   // 臺灣名片：少數字會被認成簡體或形近字，換回來
   const fix=t=>/[\u4e00-\u9fff]/.test(t)?t.replace(/内/g,'內').replace(/傅真/g,'傳真').replace(/台湾/g,'台灣').replace(/电/g,'電').replace(/话/g,'話').replace(/楼/g,'樓').replace(/号/g,'號'):t;
   F.forEach(l=>l.s=fix(l.s));return{L:F,text:F.map(l=>l.s).join('\n'),conf:len?F.reduce((v,l)=>v+l.c*l.s.length,0)/len:0,len,tall:F.filter(l=>l.tall).length>F.length/2}}
-async function ppCard(it){let rt=it.rt||0,im=await cutOut(it.src,it.fr,rt),d=await ppRead(im),turn=0;const val=q=>(q.tall?.3:1)*q.conf*Math.sqrt(q.len);
-  if(!it.force&&d.len&&(d.tall||d.conf<.8))for(const a of[90,270,180]){const e=await ppRead(await cutOut(it.src,it.fr,a));if(val(e)>val(d)*1.05){d=e;turn=a}if(d.conf>.93&&!d.tall)break}
+async function ppCard(it,i){const f=it.fr||FULL,max=(f.r-f.l)*(f.b-f.t)>.9?2200:1280;let rt=it.rt||0,im=await cutOut(it.src,it.fr,rt),d=await ppRead(im,i,max),turn=0;const val=q=>(q.tall?.3:1)*q.conf*Math.sqrt(q.len);
+  if(!it.force&&d.len&&(d.tall||d.conf<.8))for(const a of[90,270,180]){const e=await ppRead(await cutOut(it.src,it.fr,a),i,max);if(val(e)>val(d)*1.05){d=e;turn=a}if(d.conf>.93&&!d.tall)break}
   return{text:d.text,L:d.L,turn}}
 // 備用引擎（上面那個下載不到時才用）
 const wks={};   // 中文＋英文先辨識；看起來是土耳其名片才再用土耳其文辨識一次（一起辨識會害中文名字認錯）
@@ -756,22 +793,35 @@ function bw(cv){const W=cv.width,H=cv.height,x=cv.getContext('2d'),d=x.getImageD
   c.getContext('2d').putImageData(d,0,0);return c}
 const quality=d=>d.confidence+(/[\w.+-]+@[\w-]+\.\w/.test(d.text)?15:0);
 async function best(w,im){const o={rotateAuto:true},a=(await w.recognize(im,o)).data;if(quality(a)>=95)return a;const b=(await w.recognize(bw(im),o)).data;return quality(b)>quality(a)?b:a}
-async function runOcr(){if(ocring)return;ocring=true;
-  while(OQ.length){const it=OQ.shift();ocrId=it.id;work();let raw=null,zh='',low=0,hs=null;
-    if(ppBad<3)try{const d=await ppCard(it);raw=d.text;hs=new Map(d.L.map(l=>[l.s,l.h]));if(d.turn)it.turn=d.turn;ppBad=0}catch(e){console.error(e);ppBad++}
-    if(raw===null)try{low=1;let im=big(await cutOut(it.src,it.fr,it.rt)),w=await worker('chi_tra+eng'),d=await best(w,im);
+let TL=Promise.resolve(),WL=null;const tLock=async()=>{let f;const p=TL;TL=new Promise(r=>f=r);await p;return f},busyL=[],deadL=[];   // deadL：記憶體不夠開不起來的，不再試，剩下的繼續做
+function runOcr(){for(let i=0;i<LANE&&OQ.length;i++)if(!busyL[i]&&!deadL[i])lane(i).catch(console.error)}
+async function lane(i){busyL[i]=1;if(!ocring++&&TOUCH&&navigator.wakeLock)navigator.wakeLock.request('screen').then(x=>{ocring?WL=x:x.release()}).catch(()=>{});   // 手機認字時螢幕不要自己關
+  while(OQ.length){const it=OQ.shift(),c0=C.get(it.id);if(!it.force&&c0&&(c0.ocr||c0.del||!c0.todo)){ocrDone++;continue}   // 別台已經認好了
+    ocrIds.add(it.id);ocrT=ocrT||Date.now();work();
+    if(!it.src)try{it.src=await pageBlob(it.pg)}catch(e){console.error(e);ocrIds.delete(it.id);ocrDone++;continue}
+    let raw=null,zh='',low=0,hs=null;
+    if(ppBad<3)try{const d=await ppCard(it,i);raw=d.text;hs=new Map(d.L.map(l=>[l.s,l.h]));if(d.turn)it.turn=d.turn;ppBad=0}catch(e){console.error(e);if(!(PW[i]&&PW[i].ok)&&PW.some((x,k)=>k!==i&&x&&x.p)){deadL[i]=1;MB=null;ocrIds.delete(it.id);OQ.unshift(it);break}ppBad++}
+    if(raw===null){const rel=await tLock();try{low=1;let im=big(await cutOut(it.src,it.fr,it.rt)),w=await worker('chi_tra+eng'),d=await best(w,im);
       if(!it.force&&quality(d)<62){for(const a of[90,270,180]){const m=big(await cutOut(it.src,it.fr,a)),e=(await w.recognize(m)).data;if(quality(e)>quality(d)+12){d=e;im=m;it.turn=a}if(quality(d)>=80)break}}   // 名片放橫的、倒的：自動轉正
       raw=d.text;
       if(hasZh(raw)&&!parseCard(raw).nz){const z=await worker('chi_tra'),k=Math.min(1,1600/Math.max(im.width,im.height)),m=document.createElement('canvas');m.width=im.width*k;m.height=im.height*k;m.getContext('2d').drawImage(im,0,0,m.width,m.height);
         for(const a of['4','11']){await z.setParameters({tessedit_pageseg_mode:a});zh=(await z.recognize(m,{rotateAuto:true})).data.text;if(parseCard(zh).nz)break}}   // 中文名字常被當成英文，沒抓到就用純中文再認一次
-      if(!/[\u4e00-\u9fff]{2}/.test(raw.replace(/ /g,''))&&/\+ ?90|\.tr\b|istanbul|ankara|izmir|bursa|\b(cad|sok|mah)\b|\bA\.? ?[SŞ]\./i.test(raw))raw=(await best(await worker('tur+eng'),im)).text}catch(e){console.error(e);toast('這張辨識失敗，可以看照片自己打');}
-    try{const c=C.get(it.id);if(raw!==null&&c&&(c.todo||it.force)){const p=parseCard(raw,hs);if(zh&&!p.nz){const z=parseCard(zh);if(z.nz){p.nz=z.nz;if(z.tz)p.tz=z.tz}}
+      if(!/[\u4e00-\u9fff]{2}/.test(raw.replace(/ /g,''))&&/\+ ?90|\.tr\b|istanbul|ankara|izmir|bursa|\b(cad|sok|mah)\b|\bA\.? ?[SŞ]\./i.test(raw))raw=(await best(await worker('tur+eng'),im)).text}catch(e){console.error(e);toast('這張辨識失敗，可以看照片自己打')}finally{rel()}}
+    try{const c=C.get(it.id);if(raw!==null&&c&&(it.force||c.todo&&!c.ocr)){const p=parseCard(raw,hs);if(zh&&!p.nz){const z=parseCard(zh);if(z.nz){p.nz=z.nz;if(z.tz)p.tz=z.tz}}
       const n={...c,ocr:1};n.two=p.two;n.low=low;if(it.turn)n.rt=it.turn;if(c.todo)n.raw=p.raw;
       FIELDS.forEach(k=>{if(p[k]&&(!n[k]||(it.force&&c.todo)))n[k]=p[k]});
       if(c.todo){await putMany([n]);C.set(it.id,n);changed()}
       if(E.id===it.id){FIELDS.forEach(k=>{if(n[k]&&(!inp(k).value||(it.force&&c.todo)))inp(k).value=n[k]});$('#two').hidden=!n.two;$('#pvRaw').textContent=p.raw;$('#pvRawW').hidden=!p.raw;dupCheck();if(it.turn&&E.page)showPic(n);if(it.force)toast('辨識好了，請核對')}}}catch(e){console.error(e)}
-    if(!it.force)ocrDone++;work()}
-  ocring=false;ocrId=null;work();if(newIds.size)setTimeout(()=>{const n=[...newIds].filter(id=>DUP.has(id)).length;newIds.clear();if(n)toast(`這次有 ${n} 張可能建檔過了，點「可能重複」看`)},500)}
+    ocrIds.delete(it.id);if(!it.force)ocrDone++;work()}
+  busyL[i]=0;if(--ocring)return;if(OQ.length)return runOcr();if(WL){WL.release().catch(()=>{});WL=null}work();setTimeout(rescue,1500);if(newIds.size)setTimeout(()=>{const n=[...newIds].filter(id=>DUP.has(id)).length;newIds.clear();if(n)toast(`這次有 ${n} 張可能建檔過了，點「可能重複」看`)},500)}
+
+/* 上傳完就關掉網頁的，名片會停在「等待辨識」：任何一台打開這個網頁的裝置都會自動接手；幾台同時開就一起分著做 */
+const tried=new Set();
+async function rescue(){if(!ready||!online||UQ.length||OQ.length||ocring)return;const a=live().filter(c=>c.todo&&!c.ocr&&c.img&&!tried.has(c.id)&&Date.now()-c.at>60000);if(!a.length)return;
+  if(TOUCH)try{if((await(await caches.open('cards-ocr')).keys()).length<2)return}catch(e){return}   // 手機沒用過辨識的，不要偷偷下載 31 MB
+  if(OQ.length||ocring)return;const by=new Map();a.forEach(c=>{const p=pgOf(c);if(!by.has(p))by.set(p,[]);by.get(p).push(c)});
+  const l=[...by.values()].map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).flatMap(x=>x[1]).slice(0,12);
+  l.forEach(c=>{tried.add(c.id);OQ.push({id:c.id,pg:pgOf(c),fr:c.fr,rt:c.rt||0})});ocrAll+=l.length;runOcr()}
 
 const SUR='王李張陳劉楊黃趙吳周徐孫馬朱胡郭何高林羅鄭梁謝宋唐許韓馮鄧曹彭曾蕭田董袁潘蔣蔡余杜葉程蘇魏呂丁任沈姚盧姜崔鍾鐘譚陸汪范金石廖賈夏韋付方白鄒孟熊秦邱江尹薛閻段雷侯龍史陶黎賀顧毛郝龔邵萬錢嚴覃武戴莫孔向湯溫康施游詹洪簡紀柯翁藍童連古阮涂凌卓辛管柳巫鮑伍倪尤歐駱符甘';
 const TIT=/(董事長|副董事長|執行長|營運長|財務長|技術長|行銷長|總經理|副總經理|總裁|副總裁|副總|協理|經理|襄理|副理|處長|副處長|組長|課長|科長|主任|專員|專案|總監|特助|特別助理|工程師|設計師|業務|秘書長|秘書|理事長|會長|負責人|創辦人|顧問|代表|助理|主管|店長|廠長)/;
@@ -837,7 +887,7 @@ function parseCard(t,hs){
 /* ===================== 新增入口 ===================== */
 $('#btnAdd').onclick=()=>open_('#mAdd');
 $('#wFile').onclick=()=>$('#fImg').click();$('#fImg').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)takeFiles(f)};
-$('#wCam').onclick=()=>$('#fCam').click();$('#fCam').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)takeFiles(f,true)};
+$('#wCam').onclick=()=>takeFiles(null,true);
 $('#wHand').onclick=()=>{close_('#mAdd');edit(null)};
 $('#wXls').onclick=()=>{if(KEY)$('#fXls').click()};
 addEventListener('dragover',e=>e.preventDefault());
