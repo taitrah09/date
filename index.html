@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f7a5a">
 <meta name="robots" content="noindex">
-<title>名片收集台 V13</title>
+<title>名片收集台 V14</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
@@ -65,6 +65,8 @@ select{font:inherit;font-size:15px;padding:7px;border:1px solid #cbd5e1;border-r
 .lnk{border:0;background:none;color:var(--g);padding:4px 2px;font-size:14px;text-decoration:underline}
 .info{display:flex;align-items:center;gap:10px;margin:12px 2px 8px;font-size:14px;color:var(--mut);flex-wrap:wrap}
 .info b{color:var(--ink)}
+.pk{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.pk .own{margin:0}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden}.seg button{border:0;background:#fff;color:var(--ink);padding:9px 13px;font-size:14px}.seg button+button{border-left:1px solid var(--ink)}.seg button.on{background:var(--ink);color:#fff;font-weight:700}.seg small{margin-left:5px;opacity:.75}
 .row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:7px;cursor:pointer}
 .row.sel{border-color:var(--g);background:#f0faf6}
 .row .ckw{padding:8px 4px;margin:-8px -4px;display:flex}
@@ -136,7 +138,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 </style>
 </head>
 <body>
-<header><h1>名片收集台</h1><span class="ver">V13</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="wXls" title="Excel、CSV 或備份檔">⬆ 匯入</button><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
+<header><h1>名片收集台</h1><span class="ver">V14</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="wXls" title="Excel、CSV 或備份檔">⬆ 匯入</button><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
 <div class="cap" id="cap"><div class="r"><span id="capA">總容量：讀取中…</span><span id="capB"></span></div><div class="cbar"><i id="capI"></i></div></div>
 
 <main>
@@ -223,7 +225,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 
 <script>
 /* ===================== 設定 ===================== */
-const VERSION='V13';
+const VERSION='V14';
 document.title='名片收集台 '+VERSION; document.querySelector('.ver').textContent=VERSION;
 const FIREBASE_CONFIG={databaseURL:"https://taitradate-default-rtdb.asia-southeast1.firebasedatabase.app"};
 const PW_BOX='jY+5e82dvfASikkb9pFGVLyjQRkrVso5MoCpFELFiHMziKGFvklflaqqY2/IPwrB49asAOzuDmz7BhFR6AUGbfAEZ84ooMup';   // 名片的鑰匙，用進門密碼鎖起來；要換密碼請找 Claude 重新產生這一串
@@ -352,7 +354,7 @@ async function hardDelete(ids){const gone=new Set(ids),keep=new Set([...C.values
 async function purge(){const old=[...C.values()].filter(c=>c.del&&Date.now()-c.del>TRASH_DAYS*DAY).map(c=>c.id);if(old.length)await hardDelete(old).catch(console.error)}
 
 /* ===================== 清單與搜尋 ===================== */
-const S={sel:new Set(),tags:new Set(),view:'front',max:PAGE,st:{},open:false};
+const S={sel:new Set(),tags:new Set(),view:'front',both:false,max:PAGE,st:{},open:false};
 const norm=s=>String(s||'').normalize('NFKC').toLowerCase();
 const live=()=>[...C.values()].filter(c=>!c.del);
 const isFront=c=>!(c.tags||[]).length;
@@ -409,13 +411,13 @@ function dups(l){DI=dupIndex(l);DUP=new Map();l.forEach(c=>{const o=oldOf(c);if(
 const HC=new WeakMap();
 function hay(c){let h=HC.get(c);if(!h){const p=[c.cz,c.ce,c.nz,c.ne,c.tz,c.te,...(c.tags||[])].filter(Boolean).map(norm);h={p:p.flatMap(x=>[x,...x.split(/[\s,、/()]+/)]),t:[...p,norm(c.email),norm(c.mobile),norm(c.phone),norm(c.note)].join('\n'),a:norm([c.addr,c.web].join('\n'))};HC.set(c,h)}return h}
 const words=()=>norm($('#q').value).split(/\s+/).filter(Boolean);
-function found(){
+function found(both=S.both){
   const w=words(),any=w.length||S.tags.size;
   let a=S.view==='trash'?[...C.values()].filter(c=>c.del):live();
   if(S.view==='todo')a=a.filter(c=>c.todo);
   if(S.view==='dup')a=a.filter(c=>DUP.has(c.id));
   if(S.view==='front'&&!any)a=a.filter(isFront);      // 有搜尋時，一律找整個雲端
-  if(S.tags.size)a=a.filter(c=>(c.tags||[]).some(t=>S.tags.has(t)));
+  if(S.tags.size){const T=[...S.tags];a=a.filter(c=>T[both?'every':'some'](t=>(c.tags||[]).includes(t)))}
   a.sort((x,y)=>(y.at||0)-(x.at||0)||(x.id<y.id?1:-1));
   if(!w.length)return{a,b:[]};
   const A=[],Z=[];a.forEach(c=>{const h=hay(c);let m=2;for(const x of w){m=Math.min(m,Math.max(like(x,h.t,h.p),cj(x)&&h.a.includes(x)?1:0));if(!m)return}(m===2?A:Z).push(c)});
@@ -437,12 +439,14 @@ function render(){
   $('#bar').innerHTML=show.map(t=>block(t,S.tags.has(t),n.get(t))).join('');
   $('#bar').classList.toggle('shut',!S.open);
   $('#barMore').hidden=!S.open&&$('#bar').scrollHeight<=86;$('#barMore').textContent=S.open?'收起標籤':'看全部標籤';$('#barMgr').hidden=!tc.length;
+  if(S.tags.size<2)S.both=false;
   const f=found(),a=main_(f),all=a.length&&a.every(c=>S.sel.has(c.id));
-  $('#info').innerHTML=C.size?`<span>${S.view==='front'&&!any?`<b>${a.length}</b> 張還沒貼標籤`:`找到 <b>${f.a.length}</b> 張${S.tags.size>1?'（有其中一個標籤就算）':''}`}</span>${a.length?`<button class="lnk" id="selAll">${all?'全部不選':`全選這 ${a.length} 張`}</button>${S.view!=='trash'?(S.sel.size?'':`<button class="btn ghost sm" id="dlAll">⬇ 匯出 Excel（${a.length} 張）</button>`):''}`:''}${todo&&S.view!=='trash'?`<button class="btn sm" id="goTodo">開始核對 ${todo} 張</button>`:''}${any?'<button class="lnk" id="clr">清除搜尋</button>':''}`:'';
+  const T=[...S.tags],cn=b=>{const x=found(b);return x.a.length},pk=T.length?`<div class="pk"><div class="own">${T.map(t=>`<button type="button" class="tg" style="${tint(t)}" data-off="${esc(t)}" title="點一下拿掉"><span>${esc(t)}</span><i>✕</i></button>`).join('')}</div>${T.length>1?`<div class="seg"><button data-both="" class="${S.both?'':'on'}" aria-pressed="${!S.both}">有一個就算<small>${cn(false)}</small></button><button data-both="1" class="${S.both?'on':''}" aria-pressed="${S.both}">${T.length===2?'兩個都要有':'全部都要有'}<small>${cn(true)}</small></button></div>`:''}</div>`:'';
+  $('#info').innerHTML=C.size?pk+`<span>${S.view==='front'&&!any?`<b>${a.length}</b> 張還沒貼標籤`:`找到 <b>${f.a.length}</b> 張`}</span>${a.length?`<button class="lnk" id="selAll">${all?'全部不選':`全選這 ${a.length} 張`}</button>${S.view!=='trash'?(S.sel.size?'':`<button class="btn ghost sm" id="dlAll">⬇ 匯出 Excel（${a.length} 張）</button>`):''}`:''}${todo&&S.view!=='trash'?`<button class="btn sm" id="goTodo">開始核對 ${todo} 張</button>`:''}${any?'<button class="lnk" id="clr">清除搜尋</button>':''}`:'';
   const both=[...f.a,...f.b],cut=both.slice(0,S.max);let h='';
   cut.forEach((c,i)=>{if(i===f.a.length)h+=`<div class="like">${f.a.length?'這些很像，也看一下：':'沒有完全一樣的，這些很像：'}</div>`;h+=rowH(c)});
   if(both.length>S.max)h+=`<div style="text-align:center"><button class="btn ghost" id="moreRow">再顯示 ${Math.min(PAGE,both.length-S.max)} 張（還有 ${both.length-S.max}）</button></div>`;
-  if(!both.length)h=`<div class="empty">${!ready?'讀取中…':!C.size?'還沒有名片。<br>按右上「＋ 新增名片」，或直接把掃描檔拖進來。':S.view==='front'&&!any?'都分類好了。<br>要找名片，用上面搜尋或點標籤。':'沒有符合的名片，換個字試試。'}</div>`;
+  if(!both.length)h=`<div class="empty">${!ready?'讀取中…':!C.size?'還沒有名片。<br>按右上「＋ 新增名片」，或直接把掃描檔拖進來。':S.view==='front'&&!any?'都分類好了。<br>要找名片，用上面搜尋或點標籤。':S.both?'沒有名片同時貼了這些標籤。<br>可以改按「有一個就算」。':'沒有符合的名片，換個字試試。'}</div>`;
   if(S.view==='trash')h=`<div class="tnote">刪掉的名片在這裡放 ${TRASH_DAYS} 天，勾選後可以「還原」。過了 ${TRASH_DAYS} 天會自動整個刪除，救不回來。要提早永久刪除，需要密碼。</div>`+(both.length?h:'<div class="empty">這裡是空的。</div>');
   $('#list').innerHTML=h;acts();foot();
 }
@@ -456,8 +460,9 @@ let qT;$('#q').oninput=()=>{clearTimeout(qT);qT=setTimeout(()=>{S.max=PAGE;S.sel
 $('#fold').onclick=$('#tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.view=b.dataset.v;S.max=PAGE;S.sel.clear();S.tags.clear();$('#q').value='';render()};
 $('#bar').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;S.max=PAGE;S.sel.clear();if(S.view==='trash')S.view='front';S.tags.has(t)?S.tags.delete(t):S.tags.add(t);if(words().length)$('#q').value='';render()};
 $('#barMore').onclick=()=>{S.open=!S.open;render()};
-$('#info').onclick=e=>{const id=e.target.id;
-  if(id==='dlAll')guard(()=>expXls(main_(found()),['名片',...S.tags,...words()].join('_').replace(/[^\p{L}\p{N}_-]+/gu,'')))();
+$('#info').onclick=e=>{const id=e.target.id,off=e.target.closest('[data-off]'),bo=e.target.closest('[data-both]');
+  if(off||bo){if(off)S.tags.delete(off.dataset.off);else S.both=!!bo.dataset.both;S.max=PAGE;S.sel.clear();return render()}
+  if(id==='dlAll')guard(()=>expXls(main_(found()),['名片',...(S.both?['都有']:[]),...S.tags,...words()].join('_').replace(/[^\p{L}\p{N}_-]+/gu,'')))();
   if(id==='selAll'){const a=main_(found()),all=a.every(c=>S.sel.has(c.id));S.sel.clear();if(!all)a.forEach(c=>S.sel.add(c.id));render()}
   if(id==='clr'){S.tags.clear();S.sel.clear();$('#q').value='';render()}
   if(id==='goTodo'){const a=live().filter(c=>c.todo).sort((x,y)=>(x.at-y.at)||(x.id<y.id?-1:1));if(a.length)edit(a[0].id)}};
