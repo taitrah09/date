@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f7a5a">
 <meta name="robots" content="noindex">
-<title>名片收集台 V9</title>
+<title>名片收集台 V10</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
@@ -18,7 +18,7 @@ input,textarea{font:inherit;font-size:16px;width:100%;padding:9px 10px;border:1p
 input[type=checkbox]{width:18px;height:18px;padding:0;flex:none;accent-color:var(--g)}
 header{background:var(--g);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));white-space:nowrap}
 header h1{font-size:18px;margin:0}
-@media(max-width:480px){header{gap:6px}.conn{display:none}}
+@media(max-width:480px){header{gap:5px;padding-left:10px;padding-right:10px}header h1{font-size:16px}.ver{padding:2px 6px}.conn{display:none}.hb{padding:6px 7px;font-size:13.5px}}
 .ver,.conn{background:rgba(255,255,255,.18);border-radius:20px;padding:2px 9px;font-size:12px}
 .conn.ok::before{content:"● ";color:#7cf0b6}.conn.bad::before{content:"● ";color:#ffb4b4}
 .sp{flex:1}
@@ -131,7 +131,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 </style>
 </head>
 <body>
-<header><h1>名片收集台</h1><span class="ver">V9</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
+<header><h1>名片收集台</h1><span class="ver">V10</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="wXls" title="Excel、CSV 或備份檔">⬆ 匯入</button><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
 <div class="cap" id="cap"><div class="r"><span id="capA">總容量：讀取中…</span><span id="capB"></span></div><div class="cbar"><i id="capI"></i></div></div>
 
 <main>
@@ -148,8 +148,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 
 <div class="acts" id="acts">
   <b id="selCnt"></b>
-  <button class="btn sm" id="aMail">✉ 寄信名單</button>
-  <button class="btn ghost sm" id="aTag">🏷 加標籤</button>
+  <button class="btn sm" id="aTag">🏷 加標籤</button>
   <button class="btn ghost sm" id="aXls">⬇ 匯出 Excel</button>
   <button class="btn sm" id="aBack">↩ 還原</button>
   <button class="btn del sm" id="aDel">🗑 刪除</button>
@@ -162,7 +161,6 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
     <button id="wFile">🖨 掃描檔<small>JPG、PNG、PDF 都可以，一次選很多個；一頁放好幾張名片也會自動分開。建議掃 300 dpi</small></button>
     <button id="wCam">📷 拍照<small>拍完可以裁切、轉正，再接著拍下一張</small></button>
     <button id="wHand">⌨ 自己打</button>
-    <button id="wXls">📄 匯入 Excel／CSV／備份檔<small>Excel 第一列要有欄名：公司中文、公司英文、人名中、人名英、信箱、標籤…</small></button>
   </div>
   <p>上傳後會先放在「還沒分類」，貼上標籤才會離開。</p>
   <input type="file" id="fImg" accept="image/*,application/pdf,.pdf" multiple hidden><input type="file" id="fCam" accept="image/*" capture="environment" hidden><input type="file" id="fXls" accept=".xlsx,.xls,.csv,.json" hidden>
@@ -209,16 +207,6 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
   <div class="pgs" id="crP"></div><div class="cropWrap" id="crW"></div><div class="cbs" id="crA"></div><div class="cbs" id="crB"></div></div></div>
 <div class="zoom" id="zoom"><div class="zbar"><span id="zT"></span><button class="btn sm" id="zRe">重新框這張</button><button class="btn ghost sm" id="zX">✕ 關閉</button></div><div class="zs"><div class="zw" id="zW"></div></div></div>
 
-<!-- 寄信 -->
-<div class="modal" id="mMail"><div class="box"><h3>寄信名單<button class="x" data-close aria-label="關閉">✕</button></h3>
-  <div id="mlSum"></div>
-  <label class="chk"><input type="checkbox" id="mlRecent" checked>跳過 14 天內寄過的人</label>
-  <p style="margin-bottom:0">按「複製」→ 貼到信箱的<b>「密件副本（BCC）」</b>，收件人就看不到彼此。一批寄一封。</p>
-  <div id="mlBat"></div>
-  <p>信尾請放這句，有人回覆就把他勾「不要寄信給他」：<br><span id="optTxt" style="color:var(--ink)">若您不想再收到我們的活動資訊，請直接回覆此信告知，我們會立即將您移除。</span> <button class="lnk" id="optCp">複製</button></p>
-  <div class="end"><button class="btn" id="mlDone">寄完了，記下日期</button><button class="btn ghost" id="mlXls">下載 Excel（合併列印用）</button></div>
-</div></div>
-
 <!-- 密碼 -->
 <div class="lock" id="lock"><div class="box"><h3 id="lkT">名片收集台</h3><p id="lkP">連線中…</p>
   <form id="lkF" hidden><input type="password" id="lk1" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="四位數密碼" style="text-align:center;font-size:28px;letter-spacing:14px;padding:12px"></form></div></div>
@@ -226,7 +214,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 
 <script>
 /* ===================== 設定 ===================== */
-const VERSION='V9';
+const VERSION='V10';
 document.title='名片收集台 '+VERSION; document.querySelector('.ver').textContent=VERSION;
 const FIREBASE_CONFIG={databaseURL:"https://taitradate-default-rtdb.asia-southeast1.firebasedatabase.app"};
 const PW_BOX='jY+5e82dvfASikkb9pFGVLyjQRkrVso5MoCpFELFiHMziKGFvklflaqqY2/IPwrB49asAOzuDmz7BhFR6AUGbfAEZ84ooMup';   // 名片的鑰匙，用進門密碼鎖起來；要換密碼請找 Claude 重新產生這一串
@@ -234,7 +222,7 @@ const DB_PATH='cards';            // cards/{用密碼算出來的長代號}/info
 const IMG_Q=0.6, IMG_ONE=1600, IMG_MANY=2600;    // 存雲端的是「原本那一整頁」壓縮圖，同一頁的名片共用一張
 const OCR_MAX=2000;               // 辨識用的大圖，只在記憶體，不上傳
 const START_TAGS=[];  // 不預設標籤，全部自己加
-const BATCH=50, RECENT_DAYS=14, TRASH_DAYS=7, DAY=86400000, PAGE=100;
+const TRASH_DAYS=7, DAY=86400000, PAGE=100;
 const CDN={ocr:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',xls:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
   pdf:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',pdfw:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'};
 
@@ -427,7 +415,7 @@ const main_=f=>f.a.length?f.a:f.b;   // 「全選」只選真的符合的，很�
 const rowH=c=>`<div class="row ${S.sel.has(c.id)?'sel':''}" data-id="${c.id}"><label class="ckw"><input type="checkbox" ${S.sel.has(c.id)?'checked':''} aria-label="選取"></label><div class="m">
     <div class="a">${esc(co(c)||nm(c)||(c.todo&&!c.ocr?'等待辨識…':'（沒有公司名）'))}${co(c)&&(nm(c)||ti(c))?`<span>${esc([nm(c),ti(c)].filter(Boolean).join('　'))}</span>`:''}</div>
     <div class="b">${esc([c.email,c.mobile||c.phone].filter(Boolean).join('　'))||'沒有信箱、電話'}</div>
-    <div class="t">${c.del?`<i class="r">剩 ${Math.max(0,Math.ceil((c.del+TRASH_DAYS*DAY-Date.now())/DAY))} 天</i>`:''}${DUP.has(c.id)?'<i class="w">可能建檔過</i>':''}${c.todo?`<i class="w">待核對</i>`:''}${c.two?'<i class="r">可能框到兩張</i>':''}${c.noSend?'<i class="r">不要寄信</i>':''}${(c.tags||[]).map(t=>`<i style="${tint(t)}">${esc(t)}</i>`).join('')}${c.sent?`<i class="s">${md(c.sent)} 寄過</i>`:''}</div></div>${isFront(c)&&!c.del?'<button class="btn ghost sm q" data-q>貼標籤</button>':''}</div>`;
+    <div class="t">${c.del?`<i class="r">剩 ${Math.max(0,Math.ceil((c.del+TRASH_DAYS*DAY-Date.now())/DAY))} 天</i>`:''}${DUP.has(c.id)?'<i class="w">可能建檔過</i>':''}${c.todo?`<i class="w">待核對</i>`:''}${c.two?'<i class="r">可能框到兩張</i>':''}${c.noSend?'<i class="r">不要寄信</i>':''}${(c.tags||[]).map(t=>`<i style="${tint(t)}">${esc(t)}</i>`).join('')}</div></div>${isFront(c)&&!c.del?'<button class="btn ghost sm q" data-q>貼標籤</button>':''}</div>`;
 function render(){
   DF=defs();GR=groups();
   const l=live();dups(l);const tc=tagCount(l),n=new Map(tc),todo=l.filter(c=>c.todo).length,tr=C.size-l.length,front=l.filter(isFront).length,w=words(),any=w.length||S.tags.size;
@@ -454,7 +442,7 @@ function foot(){const b=Math.max(0,S.st.bytes||0),mb=b/1048576,p=b/1073741824*10
   const each=C.size>=20?b/C.size:60*1024;$('#capB').innerHTML=`<b>${n}</b> 張名片，大約還能放 ${Math.max(0,Math.floor((1073741824-b)/Math.max(each,1024)/100)*100).toLocaleString()} 張`;
   $('#capI').style.width=Math.min(100,Math.max(p,b?.6:0))+'%';$('#cap').className='cap'+(p>=90?' full':p>=70?' warn':'');
   $('#foot').innerHTML=`資料會自動更新${lastSync?`，最後更新 ${md(lastSync)} ${p2(new Date(lastSync).getHours())}:${p2(new Date(lastSync).getMinutes())}`:''}。看起來不對就按右上角 ↻。`}
-function acts(){const n=S.sel.size,t=S.view==='trash';$('#acts').classList.toggle('on',n>0);$('#selCnt').textContent=`已選 ${n} 張`;['aMail','aTag','aXls'].forEach(i=>$('#'+i).hidden=t);$('#aBack').hidden=!t;$('#aDel').textContent=t?'永久刪除':'🗑 刪除'}
+function acts(){const n=S.sel.size,t=S.view==='trash';$('#acts').classList.toggle('on',n>0);$('#selCnt').textContent=`已選 ${n} 張`;['aTag','aXls'].forEach(i=>$('#'+i).hidden=t);$('#aBack').hidden=!t;$('#aDel').textContent=t?'永久刪除':'🗑 刪除'}
 let qT;$('#q').oninput=()=>{clearTimeout(qT);qT=setTimeout(()=>{S.max=PAGE;S.sel.clear();render()},150)};
 $('#fold').onclick=$('#tabs').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.view=b.dataset.v;S.max=PAGE;S.sel.clear();S.tags.clear();$('#q').value='';render()};
 $('#bar').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;S.max=PAGE;S.sel.clear();if(S.view==='trash')S.view='front';S.tags.has(t)?S.tags.delete(t):S.tags.add(t);if(words().length)$('#q').value='';render()};
@@ -784,17 +772,20 @@ async function runOcr(){if(ocring)return;ocring=true;
 
 const SUR='王李張陳劉楊黃趙吳周徐孫馬朱胡郭何高林羅鄭梁謝宋唐許韓馮鄧曹彭曾蕭田董袁潘蔣蔡余杜葉程蘇魏呂丁任沈姚盧姜崔鍾鐘譚陸汪范金石廖賈夏韋付方白鄒孟熊秦邱江尹薛閻段雷侯龍史陶黎賀顧毛郝龔邵萬錢嚴覃武戴莫孔向湯溫康施游詹洪簡紀柯翁藍童連古阮涂凌卓辛管柳巫鮑伍倪尤歐駱符甘';
 const TIT=/(董事長|副董事長|執行長|營運長|財務長|技術長|行銷長|總經理|副總經理|總裁|副總裁|副總|協理|經理|襄理|副理|處長|副處長|組長|課長|科長|主任|專員|專案|總監|特助|特別助理|工程師|設計師|業務|秘書長|秘書|理事長|會長|負責人|創辦人|顧問|代表|助理|主管|店長|廠長)/;
-const TITE=/\b(CEO|CFO|COO|CTO|CMO|president|chairman|chairwoman|director|manager|officer|founder|owner|partner|engineer|sales|specialist|supervisor|executive|assistant|representative|consultant|designer|coordinator|secretary|buyer|head of|VP|müdürü?|uzmanı?|genel)\b/i;
+const TITE=/(?<!\p{L})(CEO|CFO|COO|CTO|CMO|VP|EVP|SVP|MD|president|chair(man|woman|person)?|director|manager|officer|founder|co-?founder|owner|partner|engineer|sales|specialist|supervisor|executive|assistant|representative|consultant|designer|coordinator|secretary|buyer|purchas(er|ing)|sourcing|procurement|marketing|captain|head of|lead(er)?|analyst|developer|architect|editor|reporter|journalist|professor|ambassador|attach[ée]|counsell?or|advisor|adviser|agent|planner|merchandiser|technician|administrator|intern|associate|principal|accountant|m[üu]d[üu]r[üu]?|uzman[ıi]?|genel|sat[ıi]n ?alma|sat[ıi][şs]|pazarlama m\p{L}*|koordinat[öo]r[üu]?|temsilci(si)?|ba[şs]kan[ıi]?|y[öo]netici(si)?|sorumlu(su)?|kurucu|m[üu]hendis[i]?|responsable|directeur|directrice|g[ée]rant|achats|commercial|charg[ée]e?|gesch[äa]ftsf[üu]hrer(in)?|leiter(in)?|vertrieb|einkauf|prokurist|gerente|director[ea]?|compras|ventas|responsabile|direttore|acquisti|vendite)(?!\p{L})/iu;
 const COM=/(代表處|辦事處|大使館|領事館|總會|委員會$|股份有限公司|有限公司|公司|企業社|工業社|商行|協會|公會|基金會|中心|集團|實業|大學)/;
 const COME=/\b(co\.?,? ?ltd|ltd|inc|corp|corporation|company|gmbh|llc|limited|chamber|council|institute|foundation|university|embassy|representative office|enterprise|industr(y|ies|ial)|group|association|council|bv|b\.v|s\.a|s\.r\.l|a\.?ş|şti|tic|san)\b\.?/i;
-const ADR=/(\d+\s*號|[縣市].{1,4}[區鄉鎮市]|[路街段巷弄].*\d|\b(road|rd|street|st|ave|avenue|sec|floor|fl|no|dist|district|city|taiwan|cad|sok|mah)\b[.,\s])/i;
+const ADR=/(\d+\s*號|[縣市].{1,4}[區鄉鎮市]|[路街段巷弄].*\d|\b(road|rd|street|st|ave|avenue|sec|section|floor|fl|no|dist|district|city|taiwan|cad|caddesi|sok|sokak|mah|mahallesi|bulvar[ıi]?|boulevard|blvd|rue|via|calle|suite|campus|highway|hwy|lane|ln|drive|p\.?o\.? ?box)\b[.,\s])/i;
 function parseCard(t,hs){
   let raw=String(t||'').normalize('NFKC').replace(/([\u4e00-\u9fff])[ \t]+(?=[\u4e00-\u9fff])/g,'$1').replace(/[ \t]+/g,' ');
   let L=raw.split('\n').map(s=>s.replace(/^[^\w\u00c0-\u024f\u4e00-\u9fff+(]+/,'').trim()).filter(s=>s.length>1);raw=L.join('\n');
   const notes=[];   // 統編先抽出來；信箱、網址跟電話同一行時拆成兩行
   L=L.flatMap(s=>{s=s.replace(/[“”"|]+/g,' ').replace(/(\d)\s*(?=(?:e-?mail|mail|web|mobile|cell|gsm|fax|tel|手機|行動|傳真|電話|信箱)\s*[.:：]?)/gi,'$1 ').replace(/(^|\s)(?:e-?mail|mail|信箱)\s*[.:：]\s*(?=[\w.+-]+\s*@)/gi,'$1').replace(/(?:統一編號|統\s*編|Tax\s*ID|VAT(?:\s*No)?)\s*[.:：]?\s*(\d{8,11})/ig,(_,n)=>{notes.push('統編 '+n);return' '}).trim();
-    const m=s.match(/(?:e-?mail|mail|web|網址|信箱)?\s*[.:：]?\s*([\w.+-]+\s?@\s?[\w-]+(\.[\w-]+)+|www\.[\w-]+(\.[\w-]+)+)/i);if(m){const x=(s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)).trim();if((x.match(/\d/g)||[]).length>=8)return[m[1],x]}return[s]}).filter(s=>s.length>1);
+    const T=[],y=s.replace(/(?:(?:e-?mail|mail|web|網址|信箱)\s*[.:：]?\s*)?([\w.+-]+\s?@\s?[\w-]+(?:\.[\w-]+)+)/gi,(_,x)=>{T.push(x);return' '}).replace(/(?:(?:web(?:site)?|網址)\s*[.:：]?\s*)?((?:https?:\/\/)?(?:www\.[\w-]+(?:\.[\w-]+)+|[a-z][\w-]+\.(?:com|net|org|eu|de|fr|it|nl|io|co|bike|info)(?:\.\w{2})?(?![\w.])))/gi,(_,x)=>{T.push(x);return' '}).trim();
+    return T.length?[...T,...(y.replace(/[^\p{L}\p{N}]/gu,'').length>2?[y]:[])]:[s]}).filter(s=>s.length>1);
   const o={raw},used=new Set(),use=(k,i,v)=>{v=(v||'').trim();if(!v)return;if(!o[k])o[k]=v;if(i>=0)used.add(i)},each=f=>L.forEach((s,i)=>{if(!used.has(i))f(s,i)});
+  const NM=/^((dr|mr|mrs|ms|prof|ing|av)\.? )?\p{Lu}[\p{L}.'’-]*,?( (van|von|der|den|de|del|della|di|da|dos|la|le|bin|al|el|ter|ten|\p{Lu}[\p{L}.'’-]*)){1,4}$/iu,upOK=s=>/^\P{Ll}*\p{Lu}/u.test(s)&&s.split(/\s+/).every(x=>/^\p{Lu}/u.test(x)||/^(van|von|der|den|de|del|della|di|da|dos|la|le|bin|al|el|ter|ten|dr|mr|mrs|ms|prof)\.?$/i.test(x)),flat=x=>norm(x).replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/ø/g,'o').replace(/[^a-z]/g,'');
+  const LEGAL=/(?<!\p{L})(co\.?,? ?ltd|ltd|inc|corp|corporation|gmbh|llc|limited|b\.?v|s\.?a|s\.?r\.?l|s\.?p\.?a|ag|plc|a\.? ?[şs]|şti|pte|kg|oy|ab)\.?$/iu;
   const isTit=s=>TIT.test(s)||TITE.test(s)||/\b(dept|department|division|vice|senior|chief|officer|leader|export|marketing|purchasing)\b/i.test(s);
   each((s,i)=>{const x=s.replace(/(^|\s)(?:E-?)?(?:MAIL|mail)(?=[a-z0-9][\w.+-]*\s*@)/,(q,a)=>/MAIL|E-?mail/.test(q)?a:q).replace(/\s*([@＠])\s*/g,'@').replace(/\s*\.\s*(?=(com|net|org|tw|tr|cn|jp|eu|de|co|gov|edu)\b)/gi,'.'),m=x.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/);if(m){if(o.email)notes.push(m[0].toLowerCase());use('email',i,m[0].toLowerCase())}});
   each((s,i)=>{const m=s.replace(/\s*\.\s*/g,'.').match(/(https?:\/\/)?(www\.[\w-]+(\.[\w-]+)+|[\w-]+\.(com|net|org)(\.\w{2})?)(\/\S*)?/i);if(m)use('web',i,m[0].toLowerCase())});
@@ -802,14 +793,14 @@ function parseCard(t,hs){
     if(ADR.test(s)&&!/(tel|電話|手機|mobile|cell|fax|傳真)/i.test(s))return;
     while((m=re.exec(s))){const lb=m[1].toLowerCase(),n=m[2].trim(),d=n.replace(/\D/g,'');if(d.length<8||d.length>17)continue;hit=true;
       if(/fax|傳真|^f\.?$/.test(lb)){notes.push('傳真 '+n);continue}if(/統|編|vat|tax/.test(lb)){notes.push('統編 '+n);continue}
-      const k=/mob|cell|gsm|手機|行動|^m\.?$/.test(lb)||/^(8860?9|09)\d{8}$/.test(d)?'mobile':'phone';if(o[k])notes.push((k==='mobile'?'手機 ':'電話 ')+n);use(k,i,n)}
+      const k=/mob|cell?\.?$|gsm|cep|port|handy|natel|手機|行動|^[mc]\.?$/.test(lb)||/^(8860?9|09)\d{8}$/.test(d)?'mobile':'phone';if(o[k])notes.push((k==='mobile'?'手機 ':'電話 ')+n);use(k,i,n)}
     if(hit)used.add(i)});
-  each((s,i)=>{if(ADR.test(s+' ')&&s.length>7&&(hasZh(s)||/\d/.test(s))&&!COM.test(s)&&!COME.test(s)){const v=s.replace(/^(地址|Address|Add)[.:： ]*/i,'');if(o.addr&&hasZh(o.addr)!==hasZh(v)){o.addr+='／'+v;used.add(i)}else use('addr',i,v)}});
+  each((s,i)=>{const foreign=!hasZh(s)&&/\d/.test(s)&&(s.match(/\p{L}/gu)||[]).length>=10&&((/,/.test(s)&&/(^|[^\d])\d{4,6}(?!\d)/.test(s))||/stra(ß|ss)e|caddesi|bulvar|sokak|mahalle|boulevard|street|avenue|(?<!\p{L})rue(?!\p{L})/iu.test(s));if((ADR.test(s+' ')||foreign)&&s.length>7&&(hasZh(s)||/\d/.test(s))&&!COM.test(s)&&(foreign?!LEGAL.test(s):!COME.test(s))){const v=s.replace(/^(地址|Address|Add)[.:： ]*/i,'');if(o.addr&&hasZh(o.addr)!==hasZh(v)){o.addr+='／'+v;used.add(i)}else use('addr',i,v)}});
   // 英文名和職稱連在一起：Irene Chou Committee Officer
   each((s,i)=>{if(o.ne||hasZh(s)||COME.test(s))return;const m=s.match(/^([A-Z\u00c0-\u024f][\w'\u00c0-\u024f-]+ [A-Z\u00c0-\u024f][\w'\u00c0-\u024f-]+) +([A-Z].+)$/);if(m&&TITE.test(m[2])&&!isTit(m[1])){use('ne',i,m[1]);use('te',i,m[2])}});
   // 公司：中文、英文各自找；同一行中英並列就拆開
   each((s,i)=>{if(COM.test(s)&&!TIT.test(s.replace(COM,''))){const[z,e]=zhEn(s);if(o.cz)return;use('cz',i,z);if(e)use('ce',i,e)}});
-  each((s,i)=>{if(!hasZh(s)&&!o.ce&&(COME.test(s)||/\bA\.? ?[SŞ]\.?$/i.test(s))&&!TITE.test(s))use('ce',i,s)});
+  each((s,i)=>{if(!hasZh(s)&&!o.ce&&(COME.test(s)||/\bA\.? ?[SŞ]\.?$/i.test(s))&&(LEGAL.test(s)||!TITE.test(s)))use('ce',i,s)});
   // 姓名（中）＋同一行的職稱、英文名
   each((s,i)=>{if(o.nz)return;const h=(s.match(/^[\u4e00-\u9fff]+/)||[''])[0],rest0=s.slice(h.length);let nz='',rest='';
     if(h&&TIT.test(h)){for(const len of[3,2,4]){const a=h.slice(0,len),b=h.slice(len);if(SUR.includes(a[0])&&!TIT.test(a)&&b&&TIT.test(b)){nz=a;rest=b+rest0;break}}
@@ -819,14 +810,20 @@ function parseCard(t,hs){
   // 姓氏表沒有的名字：看 2～4 個字、字最大的那一行
   if(!o.nz&&hs){let b=null;each((s,i)=>{const z=s.replace(/\s/g,'');if(/^[\u3400-\u9fff]{2,4}$/.test(z)&&!COM.test(z)&&!TIT.test(z)&&!/[部處組課室科]$|公司|活動|公關|行銷|設計|服務|電話|傳真|手機|地址|分機|統編/.test(z)){const h=hs.get(s)||0;if(!b||h>b.h)b={z,i,h}}});const med=[...hs.values()].sort((x,y)=>x-y)[hs.size>>1]||0;if(b&&b.h>med*1.15)use('nz',b.i,b.z)}
   each((s,i)=>{if(s.length<60&&TIT.test(s)){const[z,e]=zhEn(s);if(!o.tz){use('tz',i,z);if(e&&isTit(e))use('te',i,e)}}});
-  const NM=/^[A-Z\u00c0-\u024f][\w\u00c0-\u024f.'-]*,?( [A-Z\u00c0-\u024f][\w\u00c0-\u024f.'-]*){1,3}$/;
   // 英文名後面接職稱：David Wang / Sales Manager
-  each((s,i)=>{if(o.ne||hasZh(s))return;const m=s.match(/^(.+?)\s*[,/|]\s*(.+)$/);if(m&&NM.test(m[1])&&TITE.test(m[2])&&!TITE.test(m[1])){use('ne',i,m[1]);use('te',i,m[2])}});
-  each((s,i)=>{if(!hasZh(s)&&s.length<60&&!o.te&&TITE.test(s))use('te',i,s)});
+  each((s,i)=>{if(o.ne||hasZh(s))return;const m=s.match(/^(.+?)\s*[,/|]\s*(.+)$/);if(m&&NM.test(m[1])&&upOK(m[1])&&TITE.test(m[2])&&!TITE.test(m[1])){use('ne',i,m[1]);use('te',i,m[2])}});
+  each((s,i)=>{if(!hasZh(s)&&s.length<60&&!o.te&&TITE.test(s)&&!LEGAL.test(s))use('te',i,s)});
   o.two=new Set((raw.replace(/\s*@\s*/g,'@').match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)||[]).map(x=>x.toLowerCase().split('@')[1])).size>1?1:0;
-  const mail=(o.email||'').split('@')[0].replace(/[^a-z]/g,''),dom=((o.email||'').split('@')[1]||'').split('.')[0],cand=[];
-  each((s,i)=>{if(o.ne||hasZh(s)||!NM.test(s)||COME.test(s)||isTit(s)||(dom.length>3&&[dom].some(d=>{const j=norm(s).replace(/[^a-z]/g,'');return j===d||near1(j,d)||j.includes(d)}))||/\b(from|to|the|and|of|for|with|your|our|we|vision|future|better|innovation|quality|solution|technology)\b/i.test(s))return;const ws=norm(s).split(/[^a-z\u00c0-\u024f]+/).filter(x=>x.length>1).map(x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i'));cand.push({s,i,q:ws.filter(x=>mail.includes(x)).length*2-(dom.length>3&&ws.some(x=>dom.includes(x)&&x.length>3)?1:0)})});
-  cand.sort((a,b)=>b.q-a.q||a.i-b.i);if(cand[0])use('ne',cand[0].i,cand[0].s);
+  const mail=flat((o.email||'').split('@')[0]),host=((o.email||'').split('@')[1]||o.web||'').replace(/^(https?:\/\/)?www\./,'').split('.')[0],dom=/^(gmail|yahoo|hotmail|outlook|icloud|qq|163|hinet|msn|live)/.test(host)?'':flat(host),web=flat((o.web||'').replace(/^(https?:\/\/)?www\./,'').split('.')[0]);
+  const SLO=/(?<!\p{L})(from|to|the|and|of|for|with|your|our|we|life|vision|future|better|innovation|quality|solutions?|technology|further|nature)(?!\p{L})/iu,IND=/(?<!\p{L})(bi(cycles?|kes?)|bisiklet|cycling|cycles|cent(er|re)|systems?|international|trading|electronics?|technolog(y|ies)|sports?|motors?|media|magazine|news|studio|design|solutions|distribution|import|export|parts|components|labs?|agency|bank|hotel|airlines?|ministry|office|bureau|organi[sz]ation)(?!\p{L})/iu;
+  const inDom=s=>{const j=flat(s);return[dom,web].some(d=>d.length>2&&(j===d||near1(j,d)||j.includes(d)||d.includes(j)&&j.length>3||s.split(/\s+/).some(x=>{const f=flat(x);return f.length>3&&d.includes(f)})))};
+  const hit=s=>{const w=s.split(/[\s-]+/).map(flat).filter(x=>x.length>1);return w.filter(x=>mail.includes(x)||x.length>3&&mail.includes(x.slice(0,-1))).length+(w.length>1&&mail===w[0][0]+w[w.length-1]?2:0)},big=s=>hs&&hs.get(s)||0;
+  const nameLike=s=>!hasZh(s)&&!/\d/.test(s)&&NM.test(s)&&upOK(s)&&!COME.test(s)&&!isTit(s)&&!SLO.test(s);
+  // 1. 跟信箱帳號對得上的名字　2. 跟網域對得上、或有行業字的公司　3. 剩下的
+  if(!o.ne){const c=[];each((s,i)=>{if(nameLike(s)&&hit(s)>0&&!(inDom(s)&&hit(s)<2))c.push({s,i,q:hit(s)})});c.sort((a,b)=>b.q-a.q||big(b.s)-big(a.s));if(c[0])use('ne',c[0].i,c[0].s)}
+  const coOK=s=>!hasZh(s)&&!/\d/.test(s)&&s.length>2&&s.length<60&&!isTit(s)&&!SLO.test(s);
+  if(!o.ce){const c=[];each((s,i)=>{if(coOK(s)&&(inDom(s)||IND.test(s)&&!o.cz))c.push({s,i,q:(inDom(s)?2:0)+(IND.test(s)?1:0)})});c.sort((a,b)=>b.q-a.q||big(b.s)-big(a.s));if(c[0])use('ce',c[0].i,c[0].s)}
+  if(!o.ne){const c=[];each((s,i)=>{if(nameLike(s)&&!inDom(s)&&!IND.test(s))c.push({s,i})});c.sort((a,b)=>big(b.s)-big(a.s)||a.i-b.i);if(c[0])use('ne',c[0].i,c[0].s)}
   // 名片上找不到英文名，但信箱像 hank_liu@ 這樣，就先照信箱填
   if(!o.ne){const m=(o.email||'').match(/^([a-z]{2,})[._]([a-z]{2,})@/);if(m)o.ne=[m[1],m[2]].map(x=>x[0].toUpperCase()+x.slice(1)).join(' ')}
   // 還沒用到、看起來是真的字的，放備註（部門、品牌、標語…）
@@ -839,7 +836,7 @@ $('#btnAdd').onclick=()=>open_('#mAdd');
 $('#wFile').onclick=()=>$('#fImg').click();$('#fImg').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)takeFiles(f)};
 $('#wCam').onclick=()=>$('#fCam').click();$('#fCam').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)takeFiles(f,true)};
 $('#wHand').onclick=()=>{close_('#mAdd');edit(null)};
-$('#wXls').onclick=()=>$('#fXls').click();
+$('#wXls').onclick=()=>{if(KEY)$('#fXls').click()};
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();if(!KEY||$('.modal.on')&&!$('#mAdd').classList.contains('on'))return;const f=[...e.dataTransfer.files];if(!f.length)return;/\.(xlsx?|csv|json)$/i.test(f[0].name)?impXls(f[0]):takeFiles(f)});
 
@@ -855,12 +852,12 @@ const impXls=guard(async f=>{close_('#mAdd');if(/\.json$/i.test(f.name))return r
       const c={at:Date.now()+out.length/1000,src:'xls',tags:splitTags('tags'in map?r[map.tags]:'')};FIELDS.forEach(k=>{if(k in map)c[k]=String(r[map[k]]??'').trim()});
       [['company','cz','ce'],['name','nz','ne'],['title','tz','te']].forEach(([k])=>{if(k in map)c[k]=String(r[map[k]]??'').trim()});mig(c);if(!co(c)&&!nm(c)&&!c.email)continue;if('noSend'in map&&String(r[map.noSend]).trim())c.noSend=true;
       const e=norm(c.email);if(e){if(seen.has(e)){dup++;continue}seen.add(e)}out.push(c)}}
-  if(!any)return toast('找不到欄名，第一列請寫：公司中文、人名中、信箱…');
+  if(!any)return toast('找不到欄名，Excel 第一列請寫：公司中文、公司英文、人名中、人名英、信箱、標籤…');
   if(!out.length)return toast(`沒有新的名片（${dup} 筆 Email 已經有了）`);
   if(!confirm(`要加入 ${out.length} 筆${dup?`（另外 ${dup} 筆 Email 重複，已跳過）`:''}？`))return;
   out.forEach(c=>c.id=newId());await putMany(out);toast(`已加入 ${out.length} 筆`)});
-const expXls=async(a,name)=>{await lib(CDN.xls);const rows=a.map(c=>{const o={};for(const k in HEAD)o[HEAD[k]]=c[k]||'';o['標籤']=(c.tags||[]).join(', ');o['不要寄信']=c.noSend?'是':'';o['上次寄信']=c.sent?ymd(c.sent):'';o['核對']=c.todo?'還沒核對':'';return o});
-  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[26,30,10,18,14,20,30,30,16,18,24,40,30,10,12,10].map(w=>({wch:w}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'名片');XLSX.writeFile(wb,`${name}_${ymd(Date.now())}.xlsx`);toast(`已下載 ${a.length} 張`)};
+const expXls=async(a,name)=>{await lib(CDN.xls);const rows=a.map(c=>{const o={};for(const k in HEAD)o[HEAD[k]]=c[k]||'';o['標籤']=(c.tags||[]).join(', ');o['不要寄信']=c.noSend?'是':'';o['核對']=c.todo?'還沒核對':'';return o});
+  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[26,30,10,18,14,20,30,30,16,18,24,40,30,10,10].map(w=>({wch:w}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'名片');XLSX.writeFile(wb,`${name}_${ymd(Date.now())}.xlsx`);toast(`已下載 ${a.length} 張`)};
 $('#aXls').onclick=guard(()=>expXls(picked(),'名片'));
 
 /* ===================== 全部備份：一個 JSON 檔，格式比照長官名錄備份 ===================== */
@@ -889,24 +886,6 @@ async function restore(f){let d;try{d=JSON.parse(await f.text())}catch(e){return
     for(const t of d.tagBook||[]){if(t.tag){const k=await bookKey(t.tag);if(!B.has(k))await bookPut(k,{t:t.tag,g:t.group})}else if(t.id&&!B.has(t.id)){const{id,...o}=t;await bookPut(id,o)}}
     toast(`已還原 ${n} 張`)}finally{work()}}
 
-/* ===================== 寄信名單 ===================== */
-let ML=[];
-function mailList(){const seen=new Set(),out=[],n={no:0,todo:0,mail:0,dup:0,rec:0};
-  const stop=new Set(live().filter(c=>c.noSend&&c.email).map(c=>norm(c.email).trim()));   // 同一個 Email 只要有一張勾「不要寄」，就都不寄
-  const last={};live().forEach(c=>{const e=norm(c.email).trim();if(e&&c.sent)last[e]=Math.max(last[e]||0,c.sent)});
-  picked().filter(c=>!c.del).forEach(c=>{const e=norm(c.email).trim();if(c.noSend||stop.has(e))n.no++;else if(c.todo)n.todo++;else if(!validMail(e))n.mail++;else if(seen.has(e))n.dup++;
-    else if($('#mlRecent').checked&&last[e]&&Date.now()-last[e]<RECENT_DAYS*DAY)n.rec++;else{seen.add(e);out.push(c)}});return{out,n}}
-function drawMail(){const{out,n}=mailList();ML=out;const w=[[n.no,'不要寄信'],[n.todo,'還沒核對'],[n.mail,'沒有 Email'],[n.dup,'Email 重複'],[n.rec,`${RECENT_DAYS} 天內寄過`]].filter(x=>x[0]);
-  $('#mlSum').innerHTML=`<div style="font-size:18px">可以寄 <b>${out.length}</b> 人</div>${w.length?`<p>已自動跳過：${w.map(x=>`${x[1]} ${x[0]} 張`).join('、')}</p>`:''}`;
-  let h='';for(let i=0;i<out.length;i+=BATCH)h+=`<div class="bat"><span>第 ${i/BATCH+1} 批（${Math.min(BATCH,out.length-i)} 人）</span><span class="sp"></span><button class="btn sm" data-b="${i}">複製</button></div>`;
-  $('#mlBat').innerHTML=h;$('#mlDone').disabled=$('#mlXls').disabled=!out.length}
-$('#aMail').onclick=()=>{$('#mlRecent').checked=true;drawMail();open_('#mMail')};$('#mlRecent').onchange=drawMail;
-$('#mlBat').onclick=async e=>{const b=e.target.closest('[data-b]');if(!b)return;const i=+b.dataset.b;await copy(ML.slice(i,i+BATCH).map(c=>c.email.trim()).join('; '));b.textContent='✔ 已複製';b.closest('.bat').classList.add('ok')};
-$('#optCp').onclick=async()=>{await copy($('#optTxt').textContent);toast('已複製')};
-$('#mlXls').onclick=guard(()=>expXls(ML,'寄信名單'));
-$('#mlDone').onclick=guard(async()=>{if(!confirm(`把這 ${ML.length} 人都記成今天寄過？`))return;const t=Date.now(),n=ML.length;await putMany(ML.map(c=>({...(C.get(c.id)||c),sent:t})));close_('#mMail');S.sel.clear();render();toast(`已記下 ${n} 人`)});
-
-DF=defs();GR=groups();
 /* ===================== 啟動 ===================== */
 $('#btnReload').onclick=()=>location.reload();
 init();
