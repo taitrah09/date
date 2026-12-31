@@ -64,7 +64,7 @@ main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
  #top{padding:6px 12px;gap:8px}#top p{display:none}#top h2{font-size:17px}#find{width:150px}
  #now{padding:6px 10px}#now>div:first-child{flex-wrap:nowrap}#now h3{min-width:0;flex:1;font-size:15px}#now p{display:none}#tagbar{padding:4px 10px 6px}#tagbar p{margin-bottom:2px;font-size:13px}#now .go{font-size:14px;white-space:nowrap}#shows{margin-top:4px}.full #cal{font-size:17px;height:46px}#view #cal{padding:0 12px}#months{grid-template-columns:repeat(6,1fr)}#list li{grid-template-columns:92px minmax(0,1fr)}#list time{font-size:15px}#card{padding:8px 12px}}
 </style>
-<nav id="strip" aria-label="樓層"><h1>世貿一館<small>V11</small></h1></nav>
+<nav id="strip" aria-label="樓層"><h1>世貿一館<small>V12</small></h1></nav>
 <main><div id="top"><div><h2 id="ttl">世貿一館外觀</h2><p id="sub">載入中</p></div><div id="find"><input id="q" type="search" placeholder="找編號、公司、產品" aria-label="找編號、公司、產品" autocomplete="off"><div id="hits"></div></div></div>
 <div id="panes"><section id="plan"><svg id="svg" role="img" aria-label="平面圖"></svg><span class="cap">平面圖</span><span id="north" aria-label="上方是北">N<i></i></span><div id="zoom"><button aria-label="放大">＋</button><button aria-label="縮小">－</button><button aria-label="看全部">全</button></div></section>
 <section id="view"><div id="tags" aria-hidden="true"></div><span class="cap" id="cap3">3D</span><button id="cal">2027 檔期</button><div id="card" aria-live="polite"></div></section></div><section id="now" hidden aria-label="同期展出"><div><button class="go" id="pv" aria-label="上一檔">‹</button><h3 id="nt"></h3><button class="go" id="nx" aria-label="下一檔">›</button><button class="go" id="allcal">全部檔期</button><p><b class="tst">測試資料</b> 區域是隨機排的，點 A B C D 可以改</p></div><div id="shows"></div></section><section id="tagbar" hidden aria-label="標籤"><button id="rcal">會議室檔期</button><p><b class="tst">測試資料</b> 公司、租約、繳費和空房都是虛構的，點標籤看哪幾間符合</p><div id="chips"></div></section></main></div>
@@ -432,12 +432,12 @@ const LEN=350,CAR=[],ROAD=[{at:128,cr:122,h:15},{at:122,cr:128,h:16}];let clock=
 const BIGR=1.3;for(const a of CAR){a.l*=BIGR;a.w*=BIGR}
 const OFF=[.95];while(OFF[OFF.length-1]<12.4)OFF.push(OFF[OFF.length-1]+.6);const ahead=(a,b)=>(b.s-a.s+LEN)%LEN,near=(a,o,x)=>{let g=999;for(const b of CAR)if(b!=a&&b.r==a.r&&b.d==a.d&&Math.abs(b.o-o)<(b.w+a.w)/2+(x||.25)){const q=ahead(a,b)-(a.l+b.l)/2;if(q<g&&q>-4)g=q}return g};
 // 偶爾擦撞：機車擦到旁邊的車就倒，兩台停一下，人沒事，過一會兒自己騎走
-let hitT=7,HIT=null,hits=0,side=1;const near101=a=>a.d<0&&(a.r?a.s>145&&a.s<215:a.s>40&&a.s<62),spot=a=>near101(a)||(!side||hitT<-7)&&a.d>0&&a.s>130&&a.s<205;
-function bump(dt){if(HIT){if(HIT.a.hold>0)return;HIT=null;hitT=18+Math.random()*16}if((hitT-=dt)>0)return;
+let hitT=7,HIT=null,hits=0,side=1,fled=0;for(const a of CAR)a.home=a.o;const near101=a=>a.d<0&&(a.r?a.s>145&&a.s<215:a.s>40&&a.s<62),spot=a=>near101(a)||(!side||hitT<-7)&&a.d>0&&a.s>130&&a.s<205;
+function bump(dt){if(HIT){HIT.t+=dt;if(HIT.a.hold>0)return;HIT=null;hitT=18+Math.random()*16}if((hitT-=dt)>0)return;
  for(const a of CAR)if(a.k=='moto'&&a.v>6&&spot(a))for(const b of CAR)if(b.k!='moto'&&b.r==a.r&&b.d==a.d&&b.v>3){
   const e=Math.min(ahead(a,b),ahead(b,a)),gap=Math.abs(a.o-b.o)-(a.w+b.w)/2;if(e>(a.l+b.l)/2||gap>1.7)continue;const sd=a.o>b.o?1:-1,o=a.o+sd*1.3;if(o<1.6||o>13)continue;
   if(CAR.some(c=>c!=a&&c!=b&&c.r==a.r&&c.d==a.d&&Math.abs(c.o-o)<(c.w+3.2)/2+.3&&(ahead(a,c)<(a.l+c.l)/2+8||ahead(c,a)<(a.l+c.l)/2+3+c.v*.9)))continue;
-  a.w0=a.w;a.w=3.2;a.to=o;a.sd=sd;a.hold=a.H=10;b.w0=b.w;b.hold=b.H=9.2;a.v=Math.min(a.v,b.v+1);HIT={a,b};hits++;side=Math.random()<.6?1:0;return}}
+  a.w0=a.w;a.w=3.2;a.to=o;a.sd=sd;a.hold=a.H=10;const run=b.k=='car'&&Math.random()<.55;if(run){b.flee=1;fled++}else{b.w0=b.w;b.hold=b.H=9.2}a.v=Math.min(a.v,b.v+1);HIT={a,b,run,t:0};HL.t=run?'肇事逃逸！人沒事，點我看':'擦撞！人沒事，點我看';HL.w=0;if(HL.el)HL.el.textContent=HL.t;hits++;side=Math.random()<.6?1:0;return}}
 function drive(dt){clock+=dt;bump(dt);const ph=clock%27,go=[ph<8.5,ph>13.5&&ph<22];
  // 路口裡還有另一條路的車，就先等它走完
  const busy=[0,1].map(r=>CAR.some(c=>c.r!=r&&Math.abs(c.s-(c.d>0?ROAD[c.r].cr+135:215-ROAD[c.r].cr))<14.5+c.l/2));
@@ -451,8 +451,13 @@ function drive(dt){clock+=dt;bump(dt);const ph=clock%27,go=[ph<8.5,ph>13.5&&ph<2
    const cap=Math.min(5,a.v*.42),wv=Math.max(-cap,Math.min(cap,(a.to-a.o)*(a.sn?5:2.4)));a.vl+=Math.max(-24*dt,Math.min(24*dt,wv-a.vl));let w=a.vl*dt;
    if(w)for(const b of CAR)if(b!=a&&b.r==a.r&&b.d==a.d&&(b.o-a.o)*w>0&&Math.abs(b.o-a.o-w)<(b.w+a.w)/2+.05){const f=ahead(a,b),k=ahead(b,a),L=(a.l+b.l)/2+.6;if(f<L+Math.max(0,a.v-b.v)*.4||k<L+Math.max(0,b.v-a.v)*.5){w=0;a.vl=0;a.sn=0;break}}
    a.o+=w;g=near(a,a.o,.02)}
-  const q=stop-a.s-(a.k=='moto'?0:7);if((!go[a.r]||q<4&&busy[a.r])&&q>-.8&&q<45&&q>-1)g=Math.min(g,q+1.4);
-  const want=Math.min(a.m,Math.max(0,(g-1.6)*1.1));a.v+=Math.max(-40*dt,Math.min(6*dt,want-a.v));if(a.v<.05)a.v=0;a.s=(a.s+a.v*dt)%LEN}return go}
+  // 肇事逃逸：油門踩到底、換車道鑽，路口沒車就闖過去；開出畫面才恢復正常
+  if(a.k!='moto'&&(a.flee||a.o!=a.home)){let to=a.home;if(a.flee){to=a.o;let bg=g+4;for(const o of[3.4,6.4,9.4]){const q=near(a,o,.15);if(q>bg){bg=q;to=o}}if(to==a.o&&a.to2)to=a.to2;a.to2=to}
+   let w=Math.max(-6*dt,Math.min(6*dt,to-a.o));if(a.v<2)w=0;
+   if(w)for(const b of CAR)if(b!=a&&b.r==a.r&&b.d==a.d&&(b.o-a.o)*w>0&&Math.abs(b.o-a.o-w)<(b.w+a.w)/2+.1){const f=ahead(a,b),k=ahead(b,a),L=(a.l+b.l)/2+.8;if(f<L+Math.max(0,a.v-b.v)*.35||k<L+Math.max(0,b.v-a.v)*.6){w=0;break}}
+   a.o+=w;a.vl=w/dt;g=near(a,a.o,.05)}else if(a.k!='moto')a.vl=0;
+  const q=stop-a.s-(a.k=='moto'?0:7);if(((!go[a.r]&&!a.flee)||q<(a.flee?14:4)&&busy[a.r])&&q>-.8&&q<45&&q>-1)g=Math.min(g,q+1.4);
+  const want=Math.min(a.flee?36:a.m,Math.max(0,(g-1.6)*1.1));a.v+=Math.max(-40*dt,Math.min((a.flee?17:6)*dt,want-a.v));if(a.v<.05)a.v=0;if(a.flee&&a.s+a.v*dt>=LEN)a.flee=a.to2=0;a.s=(a.s+a.v*dt)%LEN}return go}
 const VH={};{const geo=L=>{const P=[],N=[];for(const[w,h,d,x,y,z]of L){const b=new THREE.BoxGeometry(w,h,d).toNonIndexed();b.translate(x,y,z);P.push(...b.attributes.position.array);N.push(...b.attributes.normal.array)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));return g};
  const def={car:[[[5.8,1,2.4,0,.95,0],[3,.12,2,-.3,2.16,0]],[[3.2,.75,2.1,-.3,1.8,0],[1,.7,2.5,-1.9,.4,0],[1,.7,2.5,1.9,.4,0]]],bus:[[[13,1.5,3,0,1.4,0],[13,.5,3,0,3.6,0]],[[12.9,1.3,2.9,0,2.7,0],[1.3,1,3.1,-4,.5,0],[1.3,1,3.1,4,.5,0]]],moto:[[[1.7,.55,.6,0,.85,0],[.15,.5,.8,.75,1.3,0]],[[.6,.75,.3,-.95,.4,0],[.6,.75,.3,.95,.4,0]]]};
  for(const k in def){const L=CAR.filter(a=>a.k==k),A=new THREE.InstancedMesh(geo(def[k][0]),lam('#ffffff'),L.length),B=new THREE.InstancedMesh(geo(def[k][1]),lam('#2b3340'),L.length);L.forEach((a,i)=>A.setColorAt(i,new THREE.Color(a.c)));for(const m of[A,B]){m.frustumCulled=false;m.raycast=()=>{};EX.add(m)}VH[k]={L,A,B}}
@@ -464,7 +469,7 @@ function traffic(dt){const go=drive(dt),E=new THREE.Euler(),q=new THREE.Quaterni
  for(const k of['car','bus','moto']){const{L,A,B}=VH[k];L.forEach((a,i)=>{const t=a.d>0?a.s-135:215-a.s,side=ROAD[a.r].at+(a.r?-a.d:a.d)*a.o,x=a.r?side:t,z=a.r?t:side,y=a.r?(a.d>0?-Math.PI/2:Math.PI/2):(a.d>0?0:Math.PI),c=Math.max(.01,Math.min(1,(a.s-a.l/2)/7,(LEN-a.s-a.l/2)/7));
    // 倒地：0.4 秒躺下，最後 1 秒扶起來
    const dn=k=='moto'&&a.hold>0?Math.max(0,Math.min(1,(a.H-a.hold)/.4,a.hold)):0,rt=(a.r?-a.d:a.d)*(a.sd||1),off=dn*1.35,bx=a.r?x-rt*off:x,bz=a.r?z:z-rt*off;
-   const yaw=y-(a.vl?Math.atan2(a.vl,Math.max(4,a.v)):0);q.setFromEuler(E.set((a.vl||0)*.1+dn*1.45*(a.sd||1),yaw+dn*.5,0,'YXZ'));M4.compose(v.set(bx,-.15+dn*.45,bz),q,k1.set(c*BIGR,c*BIGR,c*BIGR));
+   const yaw=y-(a.vl?Math.atan2(a.vl,Math.max(4,a.v)):0);q.setFromEuler(E.set((a.vl||0)*(k=='moto'?.1:-.018)+dn*1.45*(a.sd||1),yaw+dn*.5,0,'YXZ'));M4.compose(v.set(bx,-.15+dn*.45,bz),q,k1.set(c*BIGR,c*BIGR,c*BIGR));
    if(k=='moto'){const{H,J}=VH.moto;if(dn>0){const up=Math.min(1,Math.max(0,a.H-a.hold-.8)/.8,a.hold),f=a.r?1.9*a.d:0,hx=x+(a.r?0:-1.9*a.d),hz=z-f,hop=up*Math.abs(Math.sin(clock*5))*.25;H.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(hx,-.15-(1-up)*1.6+hop,hz),new THREE.Quaternion().setFromEuler(E.set(0,y+Math.sin(clock*3)*.5,0,'YXZ')),new THREE.Vector3(BIGR,BIGR,BIGR)));J.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(hx,-.15-2.5*BIGR*(.35+.65*up)+(1-up)*.3+hop,hz),new THREE.Quaternion().setFromEuler(E),new THREE.Vector3(BIGR,2.2*BIGR*(.35+.65*up),BIGR)))}else{H.setMatrixAt(i,M4);J.setMatrixAt(i,M4)}}
    A.setMatrixAt(i,M4);B.setMatrixAt(i,M4);q.setFromEuler(E.set(0,y,0));VH.sh.setMatrixAt(n++,M4.compose(v.set(x+.5,-.06,z-.3),q,k1.set(a.l*1.06*c,1,a.w*1.2*c)))});A.instanceMatrix.needsUpdate=B.instanceMatrix.needsUpdate=true}VH.sh.instanceMatrix.needsUpdate=true;VH.moto.H.instanceMatrix.needsUpdate=VH.moto.J.instanceMatrix.needsUpdate=true;
  // 被擦到的車閃雙黃燈，旁邊跳一句話
@@ -486,7 +491,7 @@ climber();
  CR.B=mk(new THREE.BoxGeometry(.75,1.1,.45).translate(0,1.45,0),0,'c');CR.L=mk(new THREE.BoxGeometry(.6,.9,.36).translate(0,.45,0),'#39424c');CR.H=mk(new THREE.BoxGeometry(.55,.6,.55).translate(0,.3,0),0,'k');CR.A=mk(new THREE.BoxGeometry(.2,1,.2).translate(0,.5,0),0,'c');CR.F=mk(new THREE.BoxGeometry(.34,.55,.08).translate(0,1.2,0),'#15181b')}
 // 點 101 用的隱形框
 const HB=new THREE.Mesh(new THREE.BoxGeometry(44,190,44),new THREE.MeshBasicMaterial({visible:false}));HB.position.set(TW.x,95,TW.z);HB.tw=1;EX.add(HB);
-const LINE={up:['加油！','好高喔','有沒有綁繩子？','他是誰啊？','幫我拍一下','借過一下','不要往下看！'],top:['站上去了！！！','太扯了吧','快拍快拍！'],down:['欸？他又下來了','這麼快？','小心一點！','腳踩穩！'],hit:['哇車禍欸！','哇車禍欸','有沒有怎樣？','欸欸欸看那邊','人有沒有事？'],rest:['再爬一次！','安可！','香腸一份','明天還要上班耶']};
+const LINE={up:['加油！','好高喔','有沒有綁繩子？','他是誰啊？','幫我拍一下','借過一下','不要往下看！'],top:['站上去了！！！','太扯了吧','快拍快拍！'],down:['欸？他又下來了','這麼快？','小心一點！','腳踩穩！'],hit:['哇車禍欸！','哇車禍欸','有沒有怎樣？','欸欸欸看那邊','人有沒有事？'],run:['欸！他肇事逃逸！','記車牌！','快報警！','有沒有拍到？','跑了跑了跑了！','行車記錄器有錄到啦'],rest:['再爬一次！','安可！','香腸一份','明天還要上班耶']};
 let sayT=0;
 function climb(dt){const c=CLB;c.t+=dt;const H=TW.top,UP=22,TOPT=5,DN=15,REST=6,T=UP+TOPT+DN+REST;if(c.t>T){c.t-=T;c.laps++}const t=c.t,st=t<UP?'up':t<UP+TOPT?'top':t<UP+TOPT+DN?'down':'rest';c.st=st;
  const step=q=>q,y=st=='up'?H*step(t/UP):st=='top'?H:st=='down'?H*(1-step((t-UP-TOPT)/DN)):0;
@@ -498,14 +503,15 @@ function climb(dt){const c=CLB;c.t+=dt;const H=TW.top,UP=22,TOPT=5,DN=15,REST=6,
  CLT.x=c.x-2;CLT.y=y+11;CLT.z=c.z;CLT.off=cam.position.distanceTo(ctl.target)<200;
  // 群眾講話，兩秒多換一句
  // 市府路、信義路靠 101 這側有車禍，大家轉頭看
- const ac=!!HIT&&HIT.a.hold>.6&&Math.hypot(HL.x-150,HL.z-60)<95,fresh=ac&&!c.ac;c.ac=ac;if(fresh)sayT=0;
- if((sayT-=dt)<0){const L=LINE[ac?'hit':st];sayT=ac?1.8:2.4;const s=fresh?'哇車禍欸！':L[Math.floor(Math.random()*L.length)],p=CR.P[c.say=Math.floor(Math.random()*30)];SAY.t=s;SAY.x=p.x;SAY.z=p.z;SAY.off=0;SAY.w=0;if(SAY.el)SAY.el.textContent=s}
+ const ac=!!HIT&&HIT.a.hold>.6&&Math.hypot(HL.x-150,HL.z-60)<95,fresh=ac&&!c.ac;c.ac=ac;if(fresh){sayT=0;c.n=0}const esc=ac&&HIT.run&&HIT.t>1.3;if(esc&&!c.n){sayT=0}
+ if((sayT-=dt)<0){const L=LINE[esc?'run':ac?'hit':st];sayT=ac?1.8:2.4;const s=fresh?'哇車禍欸！':esc&&!c.n++?L[0]:L[Math.floor(Math.random()*L.length)],p=CR.P[c.say=Math.floor(Math.random()*30)];SAY.t=s;SAY.x=p.x;SAY.z=p.z;SAY.off=0;SAY.w=0;if(SAY.el)SAY.el.textContent=s}
  // 圍觀的人兩格才動一次，省一半
  if(c.k=!c.k)return;
  // 圍觀
+ let ex0=HL.x,ez0=HL.z;if(ac&&HIT.run&&HIT.b.flee){const f=HIT.b,t=f.d>0?f.s-135:215-f.s,sd=ROAD[f.r].at+(f.r?-f.d:f.d)*f.o;ex0=f.r?sd:t;ez0=f.r?t:sd}
  const q=new THREE.Quaternion(),E=new THREE.Euler(),v=new THREE.Vector3(),one=new THREE.Vector3(1,1,1),K=1.35,look=ac||st=='rest'?0:Math.min(1.1,Math.atan2(y,20));
  CR.P.forEach((p,i)=>{let x=p.x,z=p.z,run=0,vis=1;if(p.late>=0){const a=6+p.late*22,b=UP+TOPT+DN+p.late*2,f=t<a?0:t<a+5?(t-a)/5:t<b?1:t<b+4?1-(t-b)/4:0;run=f>0&&f<1;x=p.from[0]+(p.x-p.from[0])*f;z=p.from[2]+(p.z-p.from[2])*f;vis=f>0?1:0}
-  const fa=run?Math.atan2(p.x-p.from[0],p.z-p.from[2])+(t>UP?Math.PI:0):ac?Math.atan2(HL.x-x,HL.z-z):Math.atan2(TW.x-18-x,TW.z-z),ex=st=='top'||st=='rest'?1:.25,hop=(run?Math.abs(Math.sin(t*9+p.ph))*.35:Math.max(0,Math.sin(t*(4+p.h)+p.ph))*.6*ex*(p.ph>3?1:.3)),s=K*p.h*vis;
+  const fa=run?Math.atan2(p.x-p.from[0],p.z-p.from[2])+(t>UP?Math.PI:0):ac?Math.atan2(ex0-x,ez0-z):Math.atan2(TW.x-18-x,TW.z-z),ex=st=='top'||st=='rest'?1:.25,hop=(run?Math.abs(Math.sin(t*9+p.ph))*.35:Math.max(0,Math.sin(t*(4+p.h)+p.ph))*.6*ex*(p.ph>3?1:.3)),s=K*p.h*vis;
   q.setFromEuler(E.set(0,fa,0));const base=M4.compose(v.set(x,-.4+hop,z),q,one.setScalar(s||1e-4));CR.B.setMatrixAt(i,base);CR.L.setMatrixAt(i,base);
   const fwd=[Math.sin(fa),Math.cos(fa)],sd=[Math.cos(fa),-Math.sin(fa)],hy=-.4+hop+2.02*s;q.setFromEuler(E.set(run?0:-look*.75,fa,0,'YXZ'));CR.H.setMatrixAt(i,M4.compose(v.set(x,hy,z),q,one));
   const up=p.cam||ex==1,ang=run?2.6:up?-.5+Math.sin(t*7+p.ph)*(p.cam?.03:.25)*ex:2.9,ax=x+sd[0]*.42*s,az=z+sd[1]*.42*s;q.setFromEuler(E.set(up&&!run?.45:ang,fa,0,'YXZ'));M4.compose(v.set(ax+fwd[0]*.1*s,-.4+hop+1.85*s,az+fwd[1]*.1*s),q,one);CR.A.setMatrixAt(i,M4);if(!p.cam||run)M4.makeScale(0,0,0);CR.F.setMatrixAt(i,M4)});
@@ -684,6 +690,6 @@ let last=0,tick=0,phase=-1,slow=0,seen=0;const frames={n:0};(function loop(n=0){
  if(shadow){R.shadowMap.needsUpdate=true;shadow=0}draw(moving||!!goal);place();frames.n++;
  // 電腦跟不上就自動降一點畫質
  if((moving||goal||!cur)&&++seen>3){slow=gapMs>(cur?34:45)?slow+1:Math.max(0,slow-1);if(slow>6&&ratio>.8){ratio=Math.max(.8,ratio*.78);R.setPixelRatio(ratio);sw=0;size();slow=0;seen=0}}})();
-window.__t={HL,near101,R,S,cam,draw,CC,traffic,place,CLB,CR,CLT,SAY,climb,T1,T1S,T1Z,get hits(){return hits},get HIT(){return HIT},CAR,drive,BIG,openRoom,frames,vac,late,soon,paid,get ratio(){return ratio},setTag,CL,drawNow,items,go,pick,MR,plan,count,SHOW,openCal};
+window.__t={get fled(){return fled},HL,near101,R,S,cam,draw,CC,traffic,place,CLB,CR,CLT,SAY,climb,T1,T1S,T1Z,get hits(){return hits},get HIT(){return HIT},CAR,drive,BIG,openRoom,frames,vac,late,soon,paid,get ratio(){return ratio},setTag,CL,drawNow,items,go,pick,MR,plan,count,SHOW,openCal};
 }
 </script></body></html>
