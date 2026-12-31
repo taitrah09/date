@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f7a5a">
 <meta name="robots" content="noindex">
-<title>名片收集台 V14</title>
+<title>名片收集台 V16</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
@@ -138,7 +138,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 </style>
 </head>
 <body>
-<header><h1>名片收集台</h1><span class="ver">V14</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="wXls" title="Excel、CSV 或備份檔">⬆ 匯入</button><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
+<header><h1>名片收集台</h1><span class="ver">V16</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="wXls" title="Excel、CSV 或備份檔">⬆ 匯入</button><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnMove" hidden title="把 V14 以前用密碼存的名片搬過來">↪ 搬舊名片</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
 <div class="cap" id="cap"><div class="r"><span id="capA">總容量：讀取中…</span><span id="capB"></span></div><div class="cbar"><i id="capI"></i></div></div>
 
 <main>
@@ -225,7 +225,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 
 <script>
 /* ===================== 設定 ===================== */
-const VERSION='V14';
+const VERSION='V16';
 document.title='名片收集台 '+VERSION; document.querySelector('.ver').textContent=VERSION;
 const FIREBASE_CONFIG={databaseURL:"https://taitradate-default-rtdb.asia-southeast1.firebasedatabase.app"};
 const PW_BOX='jY+5e82dvfASikkb9pFGVLyjQRkrVso5MoCpFELFiHMziKGFvklflaqqY2/IPwrB49asAOzuDmz7BhFR6AUGbfAEZ84ooMup';   // 名片的鑰匙，用進門密碼鎖起來；要換密碼請找 Claude 重新產生這一串
@@ -284,19 +284,37 @@ function init(){
   enter();
 }
 let RAW='';
+const NEW_BOX='34Jw4qBfY/dEuynt1hMMkdkR2piygdZOfaEBEMsY1WMjQrTKJy4yRsKdjjPlqlq5PRn5PA+hrOtK/AjP6ntnaazOZqqYJkRxNUqrzA==',KEY_CHK2='4c98bef2512619ef';   // V16：進門問「處長姓什麼」，答對才拿得到鑰匙
 async function openBox(pw){try{const u=unb64(PW_BOX),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u.slice(0,16),iterations:1000000,hash:'SHA-256'},await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
   return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},k,u.slice(28)))}catch(e){return''}}
 async function tryKey(raw){if(!raw)return false;const k=await mkKey(raw,KEY_SALT),h=new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(k.room)));
   if([...h].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16)!==KEY_CHK)return false;KEY=k.k;ROOM=k.room;RAW=raw;try{sessionStorage.setItem('cards_in',raw)}catch(e){}return true}
+async function openBox2(box,pw){try{const u=unb64(box),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u.slice(0,16),iterations:1000000,hash:'SHA-256'},await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
+  return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},k,u.slice(28)))}catch(e){return''}}
+async function useRaw(raw){if(!raw)return false;const k=await mkKey(raw,KEY_SALT),h=new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(k.room)));
+  if([...h].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16)!==KEY_CHK2)return false;KEY=k.k;ROOM=k.room;RAW=raw;try{sessionStorage.setItem('cards_in2',raw)}catch(e){}return true}
+function go2(){start();ref('stats/moved').once('value').then(v=>{if(!v.val())$('#btnMove').hidden=false}).catch(()=>{})}
 async function enter(){
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
-  let saved='';try{saved=sessionStorage.getItem('cards_in')||''}catch(e){}   // 同一個分頁重新整理不用再打；關掉再開要重打
-  if(await tryKey(saved)){start();fromV3();return}
-  lockMsg('名片收集台','請輸入四位數密碼');$('#lkF').hidden=false;const i=$('#lk1');i.focus();let busy=false;
-  const go=async()=>{const v=i.value.normalize('NFKC').replace(/\D/g,'');if(busy||v.length<4)return;busy=true;$('#lkP').textContent='確認中…';
-    if(await tryKey(await openBox(v))){start();fromV3()}else{i.value='';$('#lkP').textContent='密碼不對，再打一次';i.focus()}busy=false};
-  i.oninput=go;$('#lkF').onsubmit=e=>{e.preventDefault();go()};
+  let saved='';try{saved=sessionStorage.getItem('cards_in2')||''}catch(e){}   // 同一個分頁重新整理不用再答
+  if(await useRaw(saved)){go2();return}
+  lockMsg('名片收集台','處長姓什麼？打一個字，按 Enter');const f=$('#lkF'),i=$('#lk1');i.type='text';i.removeAttribute('inputmode');i.maxLength=6;i.style.letterSpacing='4px';i.setAttribute('aria-label','處長姓什麼');f.hidden=false;i.focus();let busy=false;
+  const go=async()=>{const v=i.value.normalize('NFKC').trim().replace(/處長|处长|\s/g,'').replace('邓','鄧').slice(0,1);if(busy||!v)return;busy=true;$('#lkP').textContent='確認中…';
+    if(await useRaw(await openBox2(NEW_BOX,v))){go2()}else{i.value='';$('#lkP').textContent='不對喔，再想想！處長姓什麼？';i.focus()}busy=false};
+  f.onsubmit=e=>{e.preventDefault();go()};
 }
+/* V14 以前用四位數密碼存的名片：自己輸入一次舊密碼，整包搬到不用密碼的新位置（密碼只在這台電腦用，不上傳） */
+async function moveFrom(s){const src=db.ref(DB_PATH+'/'+s.room),info=(await src.child('info').once('value')).val()||{},ids=Object.keys(info);
+  const conv=async e=>enc(await dec(e,s.k)),ps={};let done=0;
+  for(const p of new Set(await Promise.all(ids.map(async id=>{const c=JSON.parse(td.decode(await dec(info[id].e,s.k)));return c.img?c.pg||id:''})))){if(!p)continue;const v=(await src.child('img/'+p).once('value')).val();if(!v)continue;const e=await conv(v);ps[p]=e.length;await ref().update({['img/'+p]:e,'stats/bytes':INC(e.length)});work(`搬名片照片中… ${++done}`)}
+  let n=0;for(const id of ids){if(C.has(id))continue;const u=await dec(info[id].e,s.k),c=JSON.parse(td.decode(u)),e=await enc(u);await ref().update({['info/'+id]:{e,ps:ps[c.img?c.pg||id:'']||0},'stats/bytes':INC(e.length),'stats/count':INC(1)});n++;work(`搬名片中… ${n}/${ids.length}`)}
+  const bk=(await src.child('book').once('value')).val()||{};for(const id in bk){const o=JSON.parse(td.decode(await dec(bk[id].e,s.k)));await bookPut(id.startsWith('t_')?await bookKey(o.t):id,o)}
+  return n}
+$('#btnMove').onclick=async()=>{const v=(prompt('輸入以前用的四位數密碼，把舊名片搬過來（只要做一次）：')||'').normalize('NFKC').replace(/\D/g,'');if(v.length<4)return;
+  work('確認密碼中…');try{const raw=await openBox(v);if(!raw){toast('密碼不對，沒有搬');return}
+    const o=await mkKey(raw,KEY_SALT),h=new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(o.room)));if([...h].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16)!==KEY_CHK){toast('密碼不對，沒有搬');return}
+    const n=await moveFrom({room:o.room,k:o.k});await ref('stats/moved').set(Date.now());$('#btnMove').hidden=true;toast(`已搬 ${n} 張名片過來，之後不用再打密碼`)}
+  catch(e){console.error(e);toast('沒有搬成功：'+(e.message||e))}finally{work()}};
 // V3（有密碼那版）在這台裝置存過名片的話，問一次要不要搬過來
 async function fromV3(){try{
   if(await idb('readonly',o=>o.get('v3done')))return;
