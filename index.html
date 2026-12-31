@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f7a5a">
 <meta name="robots" content="noindex">
-<title>名片收集台 V17</title>
+<title>名片收集台 V18</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
 :root{--g:#0f7a5a;--y:#f5b301;--ink:#1e293b;--mut:#64748b;--line:#e2e8f0;--bg:#f4f6f5;--red:#dc2626}
@@ -138,7 +139,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 </style>
 </head>
 <body>
-<header><h1>名片收集台</h1><span class="ver">V17</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="wXls" title="Excel、CSV 或備份檔">⬆ 匯入</button><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
+<header><h1>名片收集台</h1><span class="ver">V18</span><span class="conn" id="conn">連線中…</span><span class="sp"></span><button class="hb" id="wXls" title="Excel、CSV 或備份檔">⬆ 匯入</button><button class="hb" id="btnBak">⬇ 全部備份</button><button class="hb" id="btnReload" title="重新整理" aria-label="重新整理">↻</button></header>
 <div class="cap" id="cap"><div class="r"><span id="capA">總容量：讀取中…</span><span id="capB"></span></div><div class="cbar"><i id="capI"></i></div></div>
 
 <main>
@@ -225,9 +226,10 @@ label.f{display:block;font-size:13px;color:var(--mut);margin-bottom:9px}label.f 
 
 <script>
 /* ===================== 設定 ===================== */
-const VERSION='V17';
+const VERSION='V18';
 document.title='名片收集台 '+VERSION; document.querySelector('.ver').textContent=VERSION;
-const FIREBASE_CONFIG={databaseURL:"https://taitradate-default-rtdb.asia-southeast1.firebasedatabase.app"};
+const CARD_MAIL="cards@taitradate.app";   // 第二道鎖：Firebase 帳號（密碼只存在 Firebase，不寫在這裡）
+const FIREBASE_CONFIG={apiKey:"AIzaSyCZZQlq-f2onXxuCMHoVQn_pU5cTwHIJK4",databaseURL:"https://taitradate-default-rtdb.asia-southeast1.firebasedatabase.app"};
 const PW_BOX='jY+5e82dvfASikkb9pFGVLyjQRkrVso5MoCpFELFiHMziKGFvklflaqqY2/IPwrB49asAOzuDmz7BhFR6AUGbfAEZ84ooMup';   // 名片的鑰匙，用進門密碼鎖起來；要換密碼請找 Claude 重新產生這一串
 const DB_PATH='cards';            // cards/{用密碼算出來的長代號}/info（文字）、img（照片，點開才下載）、book（標籤屬性）、stats；內容全部加密
 const IMG_Q=0.6, IMG_ONE=1600, IMG_MANY=2600;    // 存雲端的是「原本那一整頁」壓縮圖，同一頁的名片共用一張
@@ -293,7 +295,14 @@ async function openBox2(box,pw){try{const u=unb64(box),k=await crypto.subtle.der
   return td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},k,u.slice(28)))}catch(e){return''}}
 async function useRaw(raw){if(!raw)return false;const k=await mkKey(raw,KEY_SALT),h=new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(k.room)));
   if([...h].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16)!==KEY_CHK2)return false;KEY=k.k;ROOM=k.room;RAW=raw;try{sessionStorage.setItem('cards_in2',raw)}catch(e){}return true}
-function go2(){start()}
+async function go2(){   // V18：第一道答對了，再過第二道（Firebase 登入，這台登入過就不用再打）
+  const au=firebase.auth();if(au.authStateReady)await au.authStateReady();else await new Promise(r=>{const u=au.onAuthStateChanged(()=>{u();r()})});
+  if(au.currentUser&&au.currentUser.email===CARD_MAIL){start();return}
+  const f=$('#lkF'),i=$('#lk1');i.type='password';i.value='';i.maxLength=60;i.style.letterSpacing='4px';i.style.fontSize='22px';i.setAttribute('aria-label','密碼');i.autocomplete='current-password';lockMsg('請輸入密碼','密碼提示：我英文＋統編');f.hidden=false;i.focus();let busy=false;
+  f.onsubmit=async e=>{e.preventDefault();const v=i.value;if(busy||!v)return;busy=true;$('#lkP').textContent='登入中…';
+    try{await au.signInWithEmailAndPassword(CARD_MAIL,v);i.value='';start()}
+    catch(x){const c=x.code||'';i.value='';$('#lkP').textContent=/network/.test(c)?'連不上網路，請再試一次':/too-many/.test(c)?'試太多次了，請等幾分鐘再試':/operation-not-allowed|configuration-not-found/.test(c)?'Firebase 還沒打開「電子郵件／密碼」登入':/api-key/.test(c)?'網頁的 apiKey 不對':'密碼不對，再試一次（提示：我英文＋統編）';i.focus()}busy=false};
+}
 async function enter(){
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
   let saved='';try{saved=sessionStorage.getItem('cards_in2')||''}catch(e){}   // 同一個分頁重新整理不用再答
